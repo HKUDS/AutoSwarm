@@ -171,6 +171,34 @@
     "2026-11-21": {
       "count": 89,
       "uniques": 63
+    },
+    "2026-11-22": {
+      "count": 207,
+      "uniques": 108
+    },
+    "2026-11-23": {
+      "count": 123,
+      "uniques": 73
+    },
+    "2026-11-24": {
+      "count": 508,
+      "uniques": 60
+    },
+    "2026-11-25": {
+      "count": 187,
+      "uniques": 83
+    },
+    "2026-11-26": {
+      "count": 153,
+      "uniques": 61
+    },
+    "2026-11-27": {
+      "count": 62,
+      "uniques": 37
+    },
+    "2026-11-28": {
+      "count": 41,
+      "uniques": 34
     }
   },
   "collections": [
@@ -251,33 +279,41 @@
       "observed_at": "2026-11-22T11:26:39.341787+00:00",
       "release_downloads": 690,
       "snapshot": "snapshots/2026-11-22T112639Z"
+    },
+    {
+      "desk_downloads": 951,
+      "desk_updates": 72,
+      "latest_clone_day": "2026-11-28",
+      "observed_at": "2026-11-29T11:57:59.875991+00:00",
+      "release_downloads": 951,
+      "snapshot": "snapshots/2026-11-29T115759Z"
     }
   ],
-  "last_collected_at": "2026-11-22T11:26:39.341787+00:00",
+  "last_collected_at": "2026-11-29T11:57:59.875991+00:00",
   "release_assets": {
     "716041054": {
       "baseline": 0,
       "count": 14,
       "created_at": "2026-11-06T05:33:30+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-Update.exe",
       "present": true,
       "tag": "desk-v0.1.0"
     },
     "716041055": {
       "baseline": 0,
-      "count": 10,
+      "count": 11,
       "created_at": "2026-11-06T05:33:30+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "latest.yml",
       "present": true,
       "tag": "desk-v0.1.0"
     },
     "716041061": {
       "baseline": 0,
-      "count": 79,
+      "count": 82,
       "created_at": "2026-11-06T05:33:30+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-0.1.0-win-x64.zip",
       "present": true,
       "tag": "desk-v0.1.0"
@@ -286,25 +322,25 @@
       "baseline": 0,
       "count": 319,
       "created_at": "2026-11-06T05:33:30+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-Setup.exe",
       "present": true,
       "tag": "desk-v0.1.0"
     },
     "716041063": {
       "baseline": 0,
-      "count": 16,
+      "count": 33,
       "created_at": "2026-11-06T05:33:30+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-Update.exe.blockmap",
       "present": true,
       "tag": "desk-v0.1.0"
     },
     "721805250": {
       "baseline": 0,
-      "count": 166,
+      "count": 171,
       "created_at": "2026-11-07T20:09:40+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-mac-arm64.dmg",
       "present": true,
       "tag": "desk-v0.1.0"
@@ -313,16 +349,16 @@
       "baseline": 0,
       "count": 57,
       "created_at": "2026-11-07T20:10:08+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-mac-x64.dmg",
       "present": true,
       "tag": "desk-v0.1.0"
     },
     "721807266": {
       "baseline": 0,
-      "count": 13,
+      "count": 15,
       "created_at": "2026-11-07T20:10:37+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-0.1.0-mac-arm64.zip",
       "present": true,
       "tag": "desk-v0.1.0"
@@ -331,55 +367,172 @@
       "baseline": 0,
       "count": 12,
       "created_at": "2026-11-07T20:11:04+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-0.1.0-mac-x64.zip",
       "present": true,
       "tag": "desk-v0.1.0"
     },
     "772425374": {
       "baseline": 0,
-      "count": 13,
+      "count": 41,
       "created_at": "2026-11-20T16:01:03+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-Update.exe.blockmap",
       "present": true,
       "tag": "desk-v0.1.1"
     },
     "772425376": {
       "baseline": 0,
-      "count": 16,
+      "count": 34,
       "created_at": "2026-11-20T16:01:03+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-Update.exe",
       "present": true,
       "tag": "desk-v0.1.1"
     },
     "772425378": {
       "baseline": 0,
-      "count": 18,
+      "count": 42,
       "created_at": "2026-11-20T16:01:03+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "latest.yml",
       "present": true,
       "tag": "desk-v0.1.1"
     },
     "772425379": {
       "baseline": 0,
-      "count": 11,
+      "count": 22,
       "created_at": "2026-11-20T16:01:03+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-0.1.1-win-x64.zip",
       "present": true,
       "tag": "desk-v0.1.1"
     },
     "772425384": {
       "baseline": 0,
-      "count": 33,
+      "count": 170,
       "created_at": "2026-11-20T16:01:03+00:00",
-      "last_seen_at": "2026-11-22T11:26:39.341787+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
       "name": "AutoSwarm-Desk-Setup.exe",
       "present": true,
       "tag": "desk-v0.1.1"
+    },
+    "783318379": {
+      "baseline": 0,
+      "count": 4,
+      "created_at": "2026-11-23T14:45:46+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-0.1.1-mac-arm64.zip",
+      "present": true,
+      "tag": "desk-v0.1.1"
+    },
+    "783324762": {
+      "baseline": 0,
+      "count": 2,
+      "created_at": "2026-11-23T14:47:43+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-0.1.1-mac-x64.zip",
+      "present": true,
+      "tag": "desk-v0.1.1"
+    },
+    "783333538": {
+      "baseline": 0,
+      "count": 35,
+      "created_at": "2026-11-23T14:50:32+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-mac-arm64.dmg",
+      "present": true,
+      "tag": "desk-v0.1.1"
+    },
+    "783342349": {
+      "baseline": 0,
+      "count": 10,
+      "created_at": "2026-11-23T14:53:13+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-mac-x64.dmg",
+      "present": true,
+      "tag": "desk-v0.1.1"
+    },
+    "795118940": {
+      "baseline": 0,
+      "count": 24,
+      "created_at": "2026-11-26T09:16:54+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-Update.exe",
+      "present": true,
+      "tag": "desk-v0.1.2"
+    },
+    "795118942": {
+      "baseline": 0,
+      "count": 30,
+      "created_at": "2026-11-26T09:16:54+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "latest.yml",
+      "present": true,
+      "tag": "desk-v0.1.2"
+    },
+    "795118943": {
+      "baseline": 0,
+      "count": 23,
+      "created_at": "2026-11-26T09:16:54+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-Setup.exe",
+      "present": true,
+      "tag": "desk-v0.1.2"
+    },
+    "795118946": {
+      "baseline": 0,
+      "count": 4,
+      "created_at": "2026-11-26T09:16:55+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-0.1.2-win-x64.zip",
+      "present": true,
+      "tag": "desk-v0.1.2"
+    },
+    "795118948": {
+      "baseline": 0,
+      "count": 24,
+      "created_at": "2026-11-26T09:16:55+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-Update.exe.blockmap",
+      "present": true,
+      "tag": "desk-v0.1.2"
+    },
+    "798365452": {
+      "baseline": 0,
+      "count": 4,
+      "created_at": "2026-11-27T00:57:42+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-0.1.2-mac-arm64.zip",
+      "present": true,
+      "tag": "desk-v0.1.2"
+    },
+    "798368131": {
+      "baseline": 0,
+      "count": 1,
+      "created_at": "2026-11-27T00:58:42+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-0.1.2-mac-x64.zip",
+      "present": true,
+      "tag": "desk-v0.1.2"
+    },
+    "798370045": {
+      "baseline": 0,
+      "count": 12,
+      "created_at": "2026-11-27T00:59:32+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-mac-arm64.dmg",
+      "present": true,
+      "tag": "desk-v0.1.2"
+    },
+    "798372652": {
+      "baseline": 0,
+      "count": 8,
+      "created_at": "2026-11-27T01:00:37+00:00",
+      "last_seen_at": "2026-11-29T11:57:59.875991+00:00",
+      "name": "AutoSwarm-Desk-mac-x64.dmg",
+      "present": true,
+      "tag": "desk-v0.1.2"
     }
   },
   "repository": "HKUDS/AutoSwarm",
