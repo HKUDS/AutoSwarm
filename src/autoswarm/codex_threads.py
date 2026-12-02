@@ -48,7 +48,7 @@ def _caller(records, workspace):
     if call_id:
         _, task = records.require(call_id)
         if not task.get("workspace") or Path(task["workspace"]).resolve() != workspace:
-            raise SwarmError("handoff_workspace_mismatch", "The selected directory differs from the calling agent's project")
+            raise SwarmError("handoff_workspace_mismatch", "This agent can search only its own project; ask from a session opened in that project")
         source = messages.agent(records, task.get("agent_id", call_id))
     else:
         parent = hosts.detect_parent()
@@ -71,7 +71,7 @@ def _caller(records, workspace):
             raise SwarmError("handoff_workspace_mismatch", "The calling agent has no recorded project")
     if bound_workspace is not None and (not isinstance(bound_workspace, str)
             or not Path(bound_workspace).is_absolute() or Path(bound_workspace).resolve() != workspace):
-        raise SwarmError("handoff_workspace_mismatch", "The selected directory differs from the caller's project")
+        raise SwarmError("handoff_workspace_mismatch", "This session can search only its own project; ask from a session opened in that project")
     return source
 
 
@@ -200,7 +200,11 @@ def find(records, workspace, title="", cursor=None):
                     return {**page, "threads": rows, "next_cursor": cursor}
                 request_id += 1
     except (SwarmError, OSError) as error:
-        if isinstance(error, SwarmError) and error.code not in {"catalog_unavailable", "native_auth_required"}:
-            raise
         # A native diagnostic (including stderr) can quote transcript text.
-        raise SwarmError("codex_threads_unavailable", "Could not list the Codex threads visible to this account") from error
+        if isinstance(error, SwarmError):
+            if error.code == "native_auth_required":
+                raise SwarmError("codex_threads_auth_required", "Codex is not signed in. Ask the user to sign in to Codex, then retry.") from error
+            if error.code != "catalog_unavailable":
+                raise
+        raise SwarmError("codex_threads_unavailable",
+                         "Codex could not list this account's conversations. Check that Codex starts, is signed in and is up to date, then retry.") from error

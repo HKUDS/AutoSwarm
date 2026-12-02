@@ -31,6 +31,9 @@ for line in sys.stdin:
     elif method == "initialized":
         continue
     elif method == "thread/list":
+        if fixture.get("error") is not None:
+            print(json.dumps({"id": value["id"], "error": fixture["error"]}), flush=True)
+            continue
         result = fixture["pages"][value["params"].get("cursor", "first")]
     else:
         raise AssertionError(method)
@@ -55,8 +58,8 @@ class CodexThreadTests(unittest.TestCase):
         environment.start()
         self.addCleanup(environment.stop)
 
-    def pages(self, pages, version="0.171.0", client="autoswarm"):
-        write_json(self.root / "fixture.json", {"version": version, "client": client, "pages": pages})
+    def pages(self, pages, version="0.171.0", client="autoswarm", *, error=None):
+        write_json(self.root / "fixture.json", {"version": version, "client": client, "pages": pages, "error": error})
 
     def row(self, id, title, workspace=None):
         return {"id": id, "name": title, "cwd": str(workspace or self.workspace), "updatedAt": 123,
@@ -103,6 +106,25 @@ class CodexThreadTests(unittest.TestCase):
             find(self.records, self.workspace, "")
         self.assertEqual(unsupported.exception.code, "codex_threads_unsupported")
         self.assertEqual([r["method"] for r in self.requests() if "id" in r], ["initialize"])
+
+    def test_thread_list_auth_error_keeps_native_diagnostic_private(self):
+        native = "auth failed for private-thread-marker"
+        self.pages({}, error={"code": -32001, "message": native})
+        with self.assertRaises(SwarmError) as error:
+            find(self.records, self.workspace)
+        self.assertEqual(error.exception.code, "codex_threads_auth_required")
+        self.assertEqual(str(error.exception), "Codex is not signed in. Ask the user to sign in to Codex, then retry.")
+        self.assertNotIn("private-thread-marker", str(error.exception))
+
+    def test_thread_list_other_error_keeps_native_diagnostic_private(self):
+        native = "unexpected failure while listing private-thread-marker"
+        self.pages({}, error={"code": -32603, "message": native})
+        with self.assertRaises(SwarmError) as error:
+            find(self.records, self.workspace)
+        self.assertEqual(error.exception.code, "codex_threads_unavailable")
+        self.assertEqual(str(error.exception), "Codex could not list this account's conversations. "
+                         "Check that Codex starts, is signed in and is up to date, then retry.")
+        self.assertNotIn("private-thread-marker", str(error.exception))
 
     def command(self, *args, **env):
         return subprocess.run([sys.executable, "-m", "autoswarm", "--home", str(self.records.home), *args],

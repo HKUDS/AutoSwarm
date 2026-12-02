@@ -17,6 +17,7 @@ AutoSwarm 有两种用法：**插件式**（一份 Skill 加 CLI，装进任意�
 | 原主会话回传 | `hosts.py`、`wire.py`、`hooks.py`、`assets/opencode.js` | 连接实际原主会话，处理等待、忙碌、空闲三个场景；宿主能力与子 agent 品牌相互独立 |
 | 小型记录 | `records.py` | 保存委派、结果及交付凭据；使用原子文件发布与操作系统锁，不复制原生完整历史 |
 | 模型与 Skill 查询 | `models.py`、`skills.py` | `models` 列出 agent 自己报告的模型与思考强度（不调用模型）；`skills` 检查、校验、更新各宿主能找到的 Skill；插件式与 Desk 共用 |
+| 项目会话查询 | `codex_threads.py` | `handoff find` 通过 Codex 当前账号范围内的 `thread/list` 列出记录目录与指定项目目录完全一致的 Codex 会话；仅返回 ID、标题、目录和更新时间，不返回消息正文，也不打开或更改会话。受管子 agent 只能看到自己项目内有权发送消息的会话 |
 
 MCP 不作为当前依赖。CLI 已经给支持命令工具的宿主提供统一调用面；原生 hooks/插件解决 CLI 工具返回之外的异步唤醒。未来需要 MCP 的宿主可在同一核心外增加薄工具层，不必更换执行与记录机制。
 

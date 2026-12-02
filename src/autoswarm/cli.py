@@ -158,7 +158,7 @@ def dispatch(args, records: Records):
     if name == "handoff":
         from .codex_threads import find
         if args.controller:
-            raise SwarmError("handoff_sender_invalid", "Project discovery uses the current caller's identity")
+            raise SwarmError("handoff_sender_invalid", "Run handoff find without --controller; it always uses the calling session's identity")
         if args.title is not None and not args.title.strip():
             raise SwarmError("invalid_input", "Provide part of a conversation title, or use --list")
         return find(records, args.cwd, args.title or "", args.cursor)
