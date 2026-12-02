@@ -16,6 +16,11 @@ Use the user's chosen agents/models first. Otherwise consider the actual tools, 
 - Kimi Code CLI supplies native coding/repository tools, project instructions, skills and MCP. AutoSwarm uses its ACP entry, preserving its native configuration and session history, with permission and question relay. Compatible third-party model backends are configured in Kimi itself.
 - App-only features and model-specific tools require verification in the actual ACP session. This addition is based on the [official CLI](https://github.com/MoonshotAI/kimi-code), separately from the original eleven-agent capability survey below; it makes no comparative performance claim.
 
+### antigravity
+
+- Antigravity CLI (`antigravity`, aliases `agy` and `antigravity-cli`) supplies coding tools, skills and MCP through `agy acp`. AutoSwarm starts that ACP server as its own child. It reuses the CLI's cached sign-in, settings and default model, and does not attach to an interactive `agy` terminal that is already open.
+- Session modes advertised by current CLI builds are `plan`, `default`, `accept-edits` and `auto`. Omit `--model` and `--effort` to keep the CLI's own choice. This is separate from the official Gemini CLI.
+
 ### codex
 
 - Coding and image generation/editing; GitHub integration. Workspace connectors/plugins can supply Gmail, Drive, calendar, Outlook/M365, Slack and Teams; availability depends on native authentication and the actual session. Meta Ads and WhatsApp Business MCP, CloudBase tools, model-video plugins such as Higgsfield and deployment plugins are separate configured routes.

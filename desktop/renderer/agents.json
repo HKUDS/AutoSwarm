@@ -12,7 +12,9 @@
     "codebuddy": "CodeBuddy",
     "nanobot": "Nanobot",
     "kimi": "Kimi Code",
+    "antigravity": "Antigravity CLI",
     "jiuwen": "JiuwenSwarm"
   },
-  "pngLogos": ["nanobot", "kimi"]
+  "pngLogos": ["nanobot", "kimi"],
+  "noLogos": ["antigravity"]
 }

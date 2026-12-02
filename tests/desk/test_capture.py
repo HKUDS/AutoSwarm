@@ -33,6 +33,7 @@ class CaptureTests(unittest.TestCase):
         self.assertFalse(capture.captures(config, "opencode", "acp"), "OpenCode 2 is read from its database")
         self.assertTrue(capture.captures(config, "opencode", "http"), "OpenCode 1 keeps a different store")
         self.assertTrue(capture.captures(config, "opencode"))
+        self.assertTrue(capture.captures(config, "antigravity"), "Desk does not read Antigravity's own session store")
         try:
             from compression import zstd  # noqa: F401
             readable = True
