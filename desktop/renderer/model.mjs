@@ -3,8 +3,10 @@ import agents from './agents.json' with { type: 'json' };
 // The agents Desk knows, in menu order, from the one list the main process reads too.
 export const providers = agents.names;
 const PNG_LOGOS = new Set(agents.pngLogos);
+// Listed agents without a redistributable icon file in assets/agents.
+const NO_LOGOS = new Set(agents.noLogos || []);
 /** An agent's logo file (assets/agents), or the generic one. */
-export const logoFile = provider => providers[provider] ? `${provider}.${PNG_LOGOS.has(provider) ? 'png' : 'svg'}` : 'more.svg';
+export const logoFile = provider => providers[provider] && !NO_LOGOS.has(provider) ? `${provider}.${PNG_LOGOS.has(provider) ? 'png' : 'svg'}` : 'more.svg';
 export const labels = { running: '运行中', waiting: '等你决定', delegated: '上级代批中', completed: '已返回', failed: '失败', cancelled: '已停止', interrupted: '已中断' };
 export function taskTitle(value, fallback = t('新任务')) {
   const text = String(value || '').split(/##? (?:My request|我的请求)[:：]?\s*/i).at(-1);
