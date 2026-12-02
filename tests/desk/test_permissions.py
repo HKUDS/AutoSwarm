@@ -47,6 +47,8 @@ class ModeTests(unittest.TestCase):
         self.assertEqual(launch("cursor", "run-everything"), (["--force"], {"mode": "agent"}, {}))
         self.assertEqual(launch("cursor", "allowlist"), ([], {"mode": "agent"}, {}))
         self.assertEqual(launch("kimi", "auto"), ([], {"mode": "auto"}, {}))
+        self.assertEqual(launch("antigravity", "auto"), ([], {"mode": "auto"}, {}))
+        self.assertEqual(launch("antigravity", "plan"), ([], {"mode": "plan"}, {}))
         self.assertEqual(launch("copilot", "allow-all"), (["--allow-all"], {"mode": "agent"}, {}))
         self.assertEqual(launch("copilot", "plan"), ([], {"mode": "plan"}, {}))
         self.assertEqual(launch("hermes", "yolo"), ([], {"mode": "dont_ask"}, {"HERMES_YOLO_MODE": "1"}))

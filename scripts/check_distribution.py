@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 
-PROVIDERS = ("codex", "claude-code", "opencode", "cursor", "copilot", "muse", "codebuddy", "hermes", "nanobot", "dsh", "grok", "kimi", "jiuwen")
+PROVIDERS = ("codex", "claude-code", "opencode", "cursor", "copilot", "muse", "codebuddy", "hermes", "nanobot", "dsh", "grok", "kimi", "antigravity", "jiuwen")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

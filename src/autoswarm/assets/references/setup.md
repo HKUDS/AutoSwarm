@@ -26,6 +26,12 @@ Use provider/host `kimi` (`kimi-code` and `kimi-cli` are child-provider aliases)
 
 Reuse its native `config.toml`, credentials, skills, MCP and permission policy. A compatible API can be configured as a native provider/model; AutoSwarm does not select or configure an API backend. Kimi reads credentials from native provider entries or their explicit `api_key_env` references, not arbitrary `ANTHROPIC_*` exports. Native model aliases differ from backend model IDs. Verify the selected route with a real call and resume; preserve native settings and keep credentials out of AutoSwarm records. Permissions and questions use the shared ACP relay.
 
+## Antigravity CLI
+
+Use provider/host `antigravity` (`agy` and `antigravity-cli` are child-provider aliases). The current official [Antigravity CLI](https://antigravity.google/docs/cli/acp/) exposes `agy acp`. Sign in once with an interactive `agy` session; AutoSwarm reuses those cached credentials and does not run `agy acp --login`. Setup installs the Skill into `~/.gemini/antigravity-cli/skills/autoswarm`, the CLI's own global skill folder. It also recognizes a Skill already present in `~/.gemini/skills` or `~/.gemini/config/skills`.
+
+On Windows the installer binary is `%LOCALAPPDATA%\\agy\\bin\\agy.exe`. Leave `providers.antigravity.command` unset when `agy` is on PATH or in that folder. Reuse the CLI's model, effort and permission settings. A new AutoSwarm child is a separate ACP process in the task directory; it does not take over an interactive terminal. Verify a real call and resume. Permissions and questions use the shared ACP relay.
+
 ## JiuwenSwarm
 
 Use provider/host `jiuwen` (`jiuwenswarm`, `workswarm` and `openjiuwen` are aliases). Install the official package with its own method, for example `uv tool install workswarm` (Python 3.11-3.13, version 0.2.8 or later). JiuwenSwarm's desktop installer does not include this command line; desktop users add it the same way, and it uses the same `~/.jiuwenswarm` settings and models. AutoSwarm finds `jiuwenswarm-process` and runs its bridge on that installation's Python (`providers.jiuwen.python` overrides it as an argv array). Setup installs the Skill into JiuwenSwarm's skill library, `$JIUWENSWARM_DATA_DIR/agent/workspace/skills/autoswarm`, default `~/.jiuwenswarm/agent/workspace/skills/autoswarm`.

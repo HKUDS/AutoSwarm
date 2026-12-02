@@ -47,13 +47,16 @@ class ProviderLaunchTests(unittest.TestCase):
             suffix = '.exe' if os.name == 'nt' else ''
             grok = home / '.grok/bin' / ('grok' + suffix)
             hermes = (local / 'hermes/bin' if os.name == 'nt' else home / '.hermes/bin') / ('hermes' + suffix)
-            for path in (grok, hermes):
+            agy = (local / 'agy/bin' / ('agy.exe' if os.name == 'nt' else 'agy'))
+            for path in (grok, hermes, agy):
                 path.parent.mkdir(parents=True)
                 path.write_text('')
             with patch('autoswarm.providers.shutil.which', return_value=None), patch('autoswarm.providers.Path.home', return_value=home), \
                     patch.dict(os.environ, {'LOCALAPPDATA': str(local), 'APPDATA': str(home / 'AppData/Roaming')}):
                 self.assertEqual(command_for('grok', {}), [str(grok)])
                 self.assertEqual(command_for('hermes', {}), [str(hermes)])
+                if os.name == 'nt':
+                    self.assertEqual(command_for('antigravity', {}), [str(agy)])
                 with self.assertRaises(SwarmError) as raised:
                     command_for('kimi', {})
                 self.assertEqual(raised.exception.code, 'provider_unavailable')
@@ -99,13 +102,13 @@ class ProviderLaunchTests(unittest.TestCase):
                     self.assertEqual(command_for('codex', {}), [str(local / 'OpenAI/Codex/bin/new/codex.exe')])
 
     def test_new_native_launchers_preserve_default_permissions(self):
-        for provider, expected in [('hermes',['acp']),('dsh',['--profile','acp']),('grok',['agent','--no-leader','stdio']),('kimi',['acp'])]:
+        for provider, expected in [('hermes',['acp']),('dsh',['--profile','acp']),('grok',['agent','--no-leader','stdio']),('kimi',['acp']),('antigravity',['acp'])]:
             task={'provider':provider}
             result=invocation(task,{'providers':{provider:{'command':[sys.executable]}}})
             self.assertEqual(result[1:],expected)
             self.assertFalse(task['native_options'])
             self.assertFalse({'--always-approve','--yolo','--ignore-rules'}.intersection(result))
-        for name,provider in [('grok-build','grok'),('deepseek-harness','dsh'),('hermes-agent','hermes'),('nanobot-ai','nanobot'),('kimi-code','kimi'),('kimi-cli','kimi')]:
+        for name,provider in [('grok-build','grok'),('deepseek-harness','dsh'),('hermes-agent','hermes'),('nanobot-ai','nanobot'),('kimi-code','kimi'),('kimi-cli','kimi'),('agy','antigravity'),('antigravity-cli','antigravity')]:
             self.assertEqual(canonical(name),provider)
 
     def test_dsh_selection_uses_advertised_full_route(self):
