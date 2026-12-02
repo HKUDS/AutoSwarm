@@ -177,6 +177,18 @@ def receive(records, target, *, mark=True):
     return values
 
 
+def can_send(source, destination):
+    """Whether the assigning parent allows this conversation to address the destination."""
+    if destination.get("owner_id") == source["agent_id"]:
+        return True
+    if not source.get("call_id"):
+        return False
+    return destination["agent_id"] == source.get("owner_id") or (
+        destination.get("owner_id") == source.get("owner_id")
+        and any(key in source.get("peers", []) for key in (destination["agent_id"], destination.get("name")))
+    )
+
+
 def send(records, target, content, *, sender=None, interrupt=False, reply_to=None, kind="agent_message", internal=False, delivery_mode=None, attachments=None):
     sender = sender or identity(records)
     target = resolve(records, target, sender)
@@ -187,11 +199,9 @@ def send(records, target, content, *, sender=None, interrupt=False, reply_to=Non
         original = read_json(location(records, reply_to) / "message.json")
         if original["to"] != sender or original["from"] != target:
             raise SwarmError("reply_mismatch", "Reply only to a message addressed to this conversation")
-    elif not internal and source.get("call_id") and target != source.get("owner_id") and destination.get("owner_id") != sender:
-        allowed = source.get("peers", [])
-        if destination.get("owner_id") != source.get("owner_id") or not any(x in allowed for x in (target, destination.get("name"))):
+    elif not internal and not can_send(source, destination):
+        if source.get("call_id"):
             raise SwarmError("peer_not_allowed", "The assigning parent did not authorize communication with this peer")
-    elif not internal and not source.get("call_id") and destination.get("owner_id") != sender:
         raise SwarmError("peer_not_allowed", "This conversation belongs to another controller")
     message_id = "msg_" + uuid.uuid4().hex
     message = {"kind": kind, "message_id": message_id, "from": sender, "to": target, "content": content,

@@ -21,6 +21,15 @@ def parser() -> argparse.ArgumentParser:
     commands = root.add_subparsers(dest="command")
     from .desk import cli as desk_cli
     desk_cli.register(commands)
+    handoff = commands.add_parser("handoff", help="Find existing project conversations")
+    operations = handoff.add_subparsers(dest="handoff_command", required=True)
+    find = operations.add_parser("find", help="List Codex conversations in one exact project directory")
+    find.add_argument("--provider", required=True, choices=["codex"])
+    find.add_argument("--cwd", required=True, help="Project directory as used by Codex")
+    query = find.add_mutually_exclusive_group(required=True)
+    query.add_argument("--title", help="Literal substring of the conversation title")
+    query.add_argument("--list", action="store_true", help="Include all titles and untitled conversations")
+    find.add_argument("--cursor", help="next_cursor from the preceding page of this search")
     for name in ("agents", "doctor"):
         item = commands.add_parser(name)
         item.add_argument("--json", action="store_true", help="JSON is also the default")
@@ -146,6 +155,13 @@ def prompt_from(args) -> str:
 
 def dispatch(args, records: Records):
     name = args.command
+    if name == "handoff":
+        from .codex_threads import find
+        if args.controller:
+            raise SwarmError("handoff_sender_invalid", "Run handoff find without --controller; it always uses the calling session's identity")
+        if args.title is not None and not args.title.strip():
+            raise SwarmError("invalid_input", "Provide part of a conversation title, or use --list")
+        return find(records, args.cwd, args.title or "", args.cursor)
     if name == "desk":
         from .desk import cli as desk_cli
         return desk_cli.dispatch(args, records, prompt_from)
