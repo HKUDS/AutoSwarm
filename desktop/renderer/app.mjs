@@ -10,7 +10,7 @@ import { workSummary, liveSteps, latestActivity, durationText } from './turn-vie
 import { questionForm, encodeAnswer, describeRequest } from './interactions.mjs';
 import { t, t as tr, setLanguage, language, locale, LANGUAGES } from './i18n.mjs';
 import { createPreview, looksLikePath } from './preview.mjs';  // tr where a local t (a turn) hides it
-import { workspaceGroups, workspaceName } from './workspace-view.mjs';
+import { workspaceGroups, workspaceKey, workspaceName } from './workspace-view.mjs';
 
 const browserPreview = !window.desk;
 const previewFrame = () => ({ event: 'snapshot', data: createDemo({ showcase: true }), demo: true, changes: [], python: '仅桌面版可用', skills: null });
@@ -292,8 +292,16 @@ function agentMenu(provider, ctx = 'session') {
 }
 function workspaceMenu(current) {
   const recent = recentWorkspaces(), provider = draftValue('provider') || 'claude-code';
-  const external = isDemo || browserPreview ? '' : `<div class="menu-divider"></div><div class="menu-label model-menu-head"><span>${t('Agent 中的项目')}</span><button type="button" class="menu-refresh" data-action="refresh-workspaces" ${workspaceLoading ? 'disabled' : ''}>${workspaceLoading ? t('正在读取…') : t('刷新')}</button></div><div class="menu-scroll">${agentWorkspaces.workspaces.map(w => menuItem(`data-pick-workspace="${escape(w.path)}" title="${escape(displayPath(w.path))}" ${w.available ? '' : 'disabled'}`, icon('folder'), projectName(w.path, provider), `${w.providers.map(p => providers[p] || p).join(' · ')} · ${displayPath(w.path)}${w.available ? '' : ' · ' + t('目录不可用')}`, w.path === current)).join('') || `<p class="menu-empty">${workspaceLoading ? t('正在读取…') : t('未找到已保存的 Agent 项目')}</p>`}</div>${workspaceError || agentWorkspaces.warnings.length ? `<p class="menu-empty" role="status">${escape(workspaceError || t('部分 Agent 项目无法读取，请刷新重试。'))}</p>` : ''}`;
-  return `<div class="menu-pop workspace-menu" role="menu" aria-label="${t('工作目录')}"><div class="menu-label">${t('最近使用')}</div><div class="menu-scroll">${recent.map(w => menuItem(`data-pick-workspace="${escape(w)}" title="${escape(displayPath(w))}"`, icon('folder'), projectName(w, provider), displayPath(w), w === current)).join('') || `<p class="menu-empty">${t('还没有用过的工作目录')}</p>`}</div>${external}<div class="menu-divider"></div><button type="button" class="menu-item" data-action="session-workspace">${icon('plus')}<span class="menu-text"><strong>${t('选择其他目录…')}</strong></span></button></div>`;
+  const key = path => workspaceKey(path, desk.platform === 'win32');
+  const projects = new Map(agentWorkspaces.workspaces.map(project => [key(project.path), project]));
+  const workspaceRow = (path, project, sources) => {
+    const unavailable = project?.available === false;
+    const note = [sources, displayPath(path), unavailable && t('目录不可用')].filter(Boolean).join(' · ');
+    return menuItem(`data-pick-workspace="${escape(path)}" title="${escape(displayPath(path))}" ${unavailable ? 'disabled' : ''}`,
+      icon('folder'), projectName(path, provider), note, key(path) === key(current));
+  };
+  const external = isDemo || browserPreview ? '' : `<div class="menu-divider"></div><div class="menu-label model-menu-head"><span>${t('Agent 中的项目')}</span><button type="button" class="menu-refresh" data-action="refresh-workspaces" ${workspaceLoading ? 'disabled' : ''}>${workspaceLoading ? t('正在读取…') : t('刷新')}</button></div><div class="menu-scroll">${agentWorkspaces.workspaces.map(w => workspaceRow(w.path, w, w.providers.map(p => providers[p] || p).join(' · '))).join('') || `<p class="menu-empty">${workspaceLoading ? t('正在读取…') : t('未找到已保存的 Agent 项目')}</p>`}</div>${workspaceError || agentWorkspaces.warnings.length ? `<p class="menu-empty" role="status">${escape(workspaceError || t('部分 Agent 项目无法读取，请刷新重试。'))}</p>` : ''}`;
+  return `<div class="menu-pop workspace-menu" role="menu" aria-label="${t('工作目录')}"><div class="menu-label">${t('最近使用')}</div><div class="menu-scroll">${recent.map(path => workspaceRow(path, projects.get(key(path)))).join('') || `<p class="menu-empty">${t('还没有用过的工作目录')}</p>`}</div>${external}<div class="menu-divider"></div><button type="button" class="menu-item" data-action="session-workspace">${icon('plus')}<span class="menu-text"><strong>${t('选择其他目录…')}</strong></span></button></div>`;
 }
 function modelMenu(provider, model, effort, place = 'menu-up', ctx = 'session') {
   const entry = catalogFor(provider), name = providers[provider] || provider, list = entry.value?.models || [];

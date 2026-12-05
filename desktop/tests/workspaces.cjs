@@ -157,6 +157,18 @@ let app;
     await until(async () => await websiteGroup.locator('[data-session]').count() === 1, 'session nested under its existing project');
     assert.equal(await sidebarGroups.count(), 2, 'starting a session does not duplicate its workspace');
     assert.match(await page.locator('.header-chips').innerText(), /Current Codex project/, 'conversation header uses the project title');
+    await until(() => fs.existsSync(path.join(home, 'calls', call.id, 'result.json')), 'fixture session finished');
+    await page.locator('aside .new-session').click();
+    await page.locator('[data-menu="workspace"]').click();
+    const overlap = rows.filter({ hasText: website });
+    await until(async () => await overlap.count() === 2, 'used project appears in both picker sections');
+    assert.equal(await overlap.evaluateAll(buttons => buttons.every(button => !button.disabled)), true);
+    fs.renameSync(website, path.join(temp, 'moved-website'));
+    await page.locator('.workspace-menu [data-action="refresh-workspaces"]').click();
+    await until(async () => await overlap.filter({ hasText: 'Folder unavailable' }).count() > 0, 'discovery sees moved project');
+    assert.deepEqual(await overlap.evaluateAll(buttons => buttons.map(button => button.disabled)), [true, true],
+      'recent and saved entries both disable the moved folder');
+    assert.equal(await overlap.filter({ hasText: 'Folder unavailable' }).count(), 2);
     assert.deepEqual(errors, []);
     console.log('PASS: automatic Workspaces list, agent and search filters, shared paths, multiple roots, escaping, selection, refresh, source failures and starting Claude Code directly under a Codex project.');
   } catch (error) { console.error(error); process.exitCode = 1; }
