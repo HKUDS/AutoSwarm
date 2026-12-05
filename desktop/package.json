@@ -41,6 +41,8 @@
     "test:preview": "node tests/preview.cjs",
     "test:demo": "node tests/demo.cjs",
     "test:models": "node tests/models.cjs",
+    "pretest:workspaces": "npm run build",
+    "test:workspaces": "node tests/workspaces.cjs",
     "icons": "electron scripts/make-icons.cjs",
     "release": "npm run dist && node scripts/release.cjs",
     "release:mac": "npm run dist:mac && node scripts/release-mac.cjs",

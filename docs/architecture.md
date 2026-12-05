@@ -42,6 +42,13 @@ The `models` and `skills` commands and the fixes described below (Windows sandbo
 
 Tests follow the layers: `tests/` covers the core, `tests/desk/` the Desk backend, `desktop/tests/` the Desk app (Node unit tests and Electron tests).
 
+Desk's Workspaces sidebar and working-directory picker discover saved native project folders through
+`desk workspaces` (`desk/workspaces.py`, with agent-specific readers in `desk/workspace_sources.py`).
+It reads saved project registries or directory indexes for all supported providers
+automatically and on demand, independently of AutoSwarm call records. The renderer
+merges folders with existing sessions and filters by agent and search; it imports no conversations.
+See [Projects from agents](agent-workspaces.md) for sources and scope.
+
 ## One invocation
 
 1. The main agent calls `run` through the Skill with the task, the agent and the workspace. The host integration attaches the exact binding of the original conversation.

@@ -12,6 +12,7 @@ def register(commands) -> None:
     desk = commands.add_parser("desk", help="Desk identity and private assistant")
     desk_commands = desk.add_subparsers(dest="desk_command", required=True)
     desk_commands.add_parser("init", help="Initialize or restore the stable Desk controller")
+    desk_commands.add_parser("workspaces", help="List saved local projects from Codex and Claude Code (read-only)")
     item = desk_commands.add_parser("status", help="Read the assistant binding without changing records")
     item.add_argument("--agent", help="The assistant conversation on this agent (default: the latest)")
     item = desk_commands.add_parser("transcript", help="Read one of this Desk's assistant conversations: its latest exchanges")
@@ -52,6 +53,9 @@ def register(commands) -> None:
 
 
 def dispatch(args, records, prompt_from):
+    if args.desk_command == "workspaces":
+        from .workspaces import discover
+        return discover()
     from . import control
     if args.desk_command == "init":
         return control.initialize(records, args.controller)

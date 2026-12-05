@@ -42,6 +42,11 @@ MCP 不作为当前依赖。CLI 已经给支持命令工具的宿主提供统一
 
 测试按层放置：`tests/` 是核心，`tests/desk/` 是 Desk 后端，`desktop/tests/` 是 Desk 应用（Node 单元测试与 Electron 测试）。
 
+Desk 的侧栏工作区和工作目录菜单通过 `desk workspaces`（`desk/workspaces.py`）自动或按需读取
+全部受支持 Agent 注册或索引的本地项目目录（各来源读取逻辑在 `desk/workspace_sources.py`）。这不依赖 AutoSwarm 调用记录；
+渲染层合并已有会话的目录，支持 Agent 和搜索筛选，不导入原生会话。
+数据来源和范围见 [Projects from agents](agent-workspaces.md)。
+
 ## 一次调用
 
 1. 主 agent 用 Skill 调用 `run`，给出任务、agent 和工作目录。宿主集成附带精确的原主会话绑定。

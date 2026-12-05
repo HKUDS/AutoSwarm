@@ -68,6 +68,25 @@ class RuntimeTests(unittest.TestCase):
                 self.assertNotEqual(value["call_id"], call_id)
                 self.assertEqual(read_json(self.records.call(call_id) / "result.json"), result)
 
+    def test_independent_codex_drops_registered_core_without_changing_native_permissions(self):
+        proof, wrapper = self.root / 'environment.json', self.root / 'provider-wrapper.py'
+        keys = ('CODEX_WINDOWS_REGISTERED_CORE', 'CODEX_HOME', 'CODEX_PERMISSION_PROFILE', 'CODEX_SANDBOX_NETWORK_DISABLED', 'AUTOSWARM_CALL_ID')
+        wrapper.write_text('import json, os, runpy, sys\nfrom pathlib import Path\n'
+                           f'sys.path.insert(0, {str(FIXTURE.parent)!r})\n'
+                           f'Path({str(proof)!r}).write_text(json.dumps({{key: os.environ.get(key) for key in {keys!r}}}))\n'
+                           f'runpy.run_path({str(FIXTURE)!r}, run_name="__main__")\n', encoding='utf-8')
+        config = read_json(self.records.home / 'config.json')
+        config['providers']['codex']['command'] = [sys.executable, str(wrapper), 'codex']
+        write_json(self.records.home / 'config.json', config)
+        with patch.dict(os.environ, {'CODEX_WINDOWS_REGISTERED_CORE': '1', 'CODEX_HOME': str(self.root / 'native'),
+                                     'CODEX_PERMISSION_PROFILE': 'read-only', 'CODEX_SANDBOX_NETWORK_DISABLED': '1'}):
+            call_id = self.start()
+            result = engine.wait(self.records, [call_id])[0]
+            self.assertEqual(result['outcome'], 'completed', result)
+            self.assertEqual(os.environ['CODEX_WINDOWS_REGISTERED_CORE'], '1')
+        self.assertEqual(read_json(proof), {'CODEX_WINDOWS_REGISTERED_CORE': None, 'CODEX_HOME': str(self.root / 'native'),
+                                          'CODEX_PERMISSION_PROFILE': 'read-only', 'CODEX_SANDBOX_NETWORK_DISABLED': '1', 'AUTOSWARM_CALL_ID': call_id})
+
     def test_optional_capture_covers_stdio_and_sse_without_changing_results(self):
         config = self.records.config()
         config['events'] = {'capture': True}

@@ -34,6 +34,7 @@ From source, Desk tries `AUTOSWARM_DESK_PYTHON`, `python`, `py -3` and uv's Pyth
 - **Private assistant**: change its agent at any time. Each agent has its own assistant conversation, which continues when you switch back; an agent you switch to is given the titles and session IDs of the earlier conversations and reads their latest exchanges when needed.
 - **New conversations**: choose the main agent, the working directory, the model and reasoning effort (lists the agents report themselves: the menu shows the last list at once and reads it again in the background; it can also be refreshed), the permission level (Follow, the agent's own settings, by default, or one of its own modes, named as the agent names them; set for every agent with permission switches: Claude Code, Codex, Cursor, CodeBuddy, Kimi, Copilot, Hermes, DSH, Grok, OpenCode) and the AutoSwarm switch (an agent gets the Skill installed the first time it is chosen).
 - **Images and files**: paste, drop or attach them in any message box. They are saved with the records; agents that accept images see them directly, the others are told where they are saved. A main agent hands one to a worker by naming its path.
+- **Projects from agents**: Workspaces automatically lists saved local folders from all 13 supported agents' project registries or directory indexes, including projects never used in AutoSwarm. Shared paths and existing Desk workspaces are combined. Click a project or its **+** to start a session there with any main agent. Filter by agent beside Search, or search project names and paths. The list refreshes on connection, window focus and every 30 seconds while visible; it can also be refreshed manually. The new-session directory menu keeps the same projects. No export or import is required. See [sources and limitations](../docs/agent-workspaces.md); native metadata availability varies by agent and version.
 - **Conversations and workers**: the sidebar lists main conversations; workers appear in their conversation's worker panel. While an agent runs, its text is shown and tool calls fold into one row; when it finishes, only the final reply stays. Links in replies (web pages, Markdown, HTML, PDF, files) open in tabs in the side panel.
 - **Approvals and questions**: cards show the command to run or the file to change. A worker's requests go first to the agent that started it, which asks you when unsure; Desk never approves for you.
 - **Direct messages**: write to a main conversation or any worker, also while it runs, or stop a whole conversation.
@@ -67,6 +68,7 @@ Claude Code, Codex, Cursor, OpenCode, Copilot CLI, Muse, CodeBuddy, Hermes, Nano
 ```powershell
 npm test                 # unit tests
 npm run test:ui          # other Electron tests: browser visual theme assistant settings preview demo models p2 p3 p4 swarm
+npm run test:workspaces  # native project discovery and cross-agent folder selection (isolated fixtures)
 npm run pack             # dist/win-unpacked/AutoSwarm Desk.exe
 npm run dist             # installer and ZIP in dist/
 npm run release          # dist, then the files of one GitHub Release in dist/release

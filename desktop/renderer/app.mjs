@@ -10,6 +10,7 @@ import { workSummary, liveSteps, latestActivity, durationText } from './turn-vie
 import { questionForm, encodeAnswer, describeRequest } from './interactions.mjs';
 import { t, t as tr, setLanguage, language, locale, LANGUAGES } from './i18n.mjs';
 import { createPreview, looksLikePath } from './preview.mjs';  // tr where a local t (a turn) hides it
+import { workspaceGroups, workspaceKey, workspaceName } from './workspace-view.mjs';
 
 const browserPreview = !window.desk;
 const previewFrame = () => ({ event: 'snapshot', data: createDemo({ showcase: true }), demo: true, changes: [], python: '仅桌面版可用', skills: null });
@@ -190,6 +191,25 @@ function statsLine(node) {
   return `<div class="composer-stats" aria-label="${t('统计')}">${parts.map(part => `<span>${escape(part)}</span>`).join('<i aria-hidden="true">|</i>')}</div>`;
 }
 const catalogs = new Map(), workspaceOpen = new Map();
+let agentWorkspaces = { workspaces: [], warnings: [] }, workspaceLoading = false, workspaceError = '';
+let workspaceEpoch = 0;
+let workspaceProvider = '';
+async function readWorkspaces() {
+  if (isDemo || browserPreview || workspaceLoading || status !== 'ready' || !assistantSettings.ready) return;
+  const epoch = workspaceEpoch;
+  workspaceLoading = true; workspaceError = '';
+  try {
+    const value = await desk.workspaces();
+    if (epoch === workspaceEpoch) agentWorkspaces = value;
+  } catch {
+    if (epoch === workspaceEpoch) workspaceError = t('无法读取 Agent 项目，请重试。');
+  } finally {
+    if (epoch === workspaceEpoch) {
+      workspaceLoading = false;
+      render(true);
+    }
+  }
+}
 const EFFORT_LABELS = { none: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra High', max: 'Max', ultra: 'Ultra' };
 // An agent's own name for a level (CodeBuddy's "disabled" is "Off") wins over Desk's.
 const effortLabel = (value, provider) => (provider && catalogFor(provider).value?.effort_labels?.[value]) || EFFORT_LABELS[value] || value;
@@ -257,6 +277,7 @@ function relTime(value) {
   return `${String(day.getMonth() + 1).padStart(2, '0')}/${String(day.getDate()).padStart(2, '0')}`;
 }
 const workspaceOf = s => (s.external ? s.binding?.workspace : s.latest?.task.workspace) || '';
+const projectName = (path, provider) => workspaceName(agentWorkspaces.workspaces, path, provider, desk.platform === 'win32');
 function recentWorkspaces() {
   const seen = new Set();
   for (const call of Object.values(data.calls).sort((a, b) => b.task.created_at.localeCompare(a.task.created_at))) if (call.task.workspace) seen.add(call.task.workspace);
@@ -270,8 +291,17 @@ function agentMenu(provider, ctx = 'session') {
     menuItem(`data-pick-agent="${id}" data-ctx="${ctx}"`, logo(id, ''), name, available?.[id]?.version || '', id === provider)).join('')}</div>${absent.length ? `<div class="menu-divider"></div><div class="menu-label">${t('本机未检测到')}</div><div class="menu-absent">${absent.map(([id, name]) => `<span title="${escape(t('{agent} 未安装或不在 PATH 中', { agent: name }))}">${logo(id, '')}${escape(name)}</span>`).join('')}</div>` : ''}</div>`;
 }
 function workspaceMenu(current) {
-  const recent = recentWorkspaces();
-  return `<div class="menu-pop" role="menu" aria-label="${t('工作目录')}"><div class="menu-label">${t('最近使用')}</div>${recent.map(w => menuItem(`data-pick-workspace="${escape(w)}" title="${escape(displayPath(w))}"`, icon('folder'), baseName(w), displayPath(w), w === current)).join('') || `<p class="menu-empty">${t('还没有用过的工作目录')}</p>`}<div class="menu-divider"></div><button type="button" class="menu-item" data-action="session-workspace">${icon('plus')}<span class="menu-text"><strong>${t('选择其他目录…')}</strong></span></button></div>`;
+  const recent = recentWorkspaces(), provider = draftValue('provider') || 'claude-code';
+  const key = path => workspaceKey(path, desk.platform === 'win32');
+  const projects = new Map(agentWorkspaces.workspaces.map(project => [key(project.path), project]));
+  const workspaceRow = (path, project, sources) => {
+    const unavailable = project?.available === false;
+    const note = [sources, displayPath(path), unavailable && t('目录不可用')].filter(Boolean).join(' · ');
+    return menuItem(`data-pick-workspace="${escape(path)}" title="${escape(displayPath(path))}" ${unavailable ? 'disabled' : ''}`,
+      icon('folder'), projectName(path, provider), note, key(path) === key(current));
+  };
+  const external = isDemo || browserPreview ? '' : `<div class="menu-divider"></div><div class="menu-label model-menu-head"><span>${t('Agent 中的项目')}</span><button type="button" class="menu-refresh" data-action="refresh-workspaces" ${workspaceLoading ? 'disabled' : ''}>${workspaceLoading ? t('正在读取…') : t('刷新')}</button></div><div class="menu-scroll">${agentWorkspaces.workspaces.map(w => workspaceRow(w.path, w, w.providers.map(p => providers[p] || p).join(' · '))).join('') || `<p class="menu-empty">${workspaceLoading ? t('正在读取…') : t('未找到已保存的 Agent 项目')}</p>`}</div>${workspaceError || agentWorkspaces.warnings.length ? `<p class="menu-empty" role="status">${escape(workspaceError || t('部分 Agent 项目无法读取，请刷新重试。'))}</p>` : ''}`;
+  return `<div class="menu-pop workspace-menu" role="menu" aria-label="${t('工作目录')}"><div class="menu-label">${t('最近使用')}</div><div class="menu-scroll">${recent.map(path => workspaceRow(path, projects.get(key(path)))).join('') || `<p class="menu-empty">${t('还没有用过的工作目录')}</p>`}</div>${external}<div class="menu-divider"></div><button type="button" class="menu-item" data-action="session-workspace">${icon('plus')}<span class="menu-text"><strong>${t('选择其他目录…')}</strong></span></button></div>`;
 }
 function modelMenu(provider, model, effort, place = 'menu-up', ctx = 'session') {
   const entry = catalogFor(provider), name = providers[provider] || provider, list = entry.value?.models || [];
@@ -412,6 +442,8 @@ function render(follow = false) {
   const caret = focusedSearch ? document.activeElement.selectionStart : null;
   const scroll = document.querySelector('.conversation-scroll')?.scrollTop || 0;
   const dockScroll = document.querySelector('.dock-body')?.scrollTop || 0;
+  const sidebarScroll = document.querySelector('.session-list')?.scrollTop || 0;
+  const focusedWorkspaceFilter = document.activeElement?.dataset?.workspaceProvider;
   const openDetails = [...app.querySelectorAll('details[open]')].map(el => el.dataset.key);
   const closedDetails = new Set([...app.querySelectorAll('details:not([open])')].map(el => el.dataset.key).filter(Boolean));
   copies.clear(); copySeq = 0;
@@ -420,6 +452,8 @@ function render(follow = false) {
   app.innerHTML = `${workerId ? workerSidebar() : sidebar()}<main>${workerId && view.nodes.has(workerId) ? '' : header()}${browserPreview ? `<div class="preview-banner" role="status"><span>${t('浏览器预览 · 当前为示例数据，可切换会话、展开子任务查看')}</span><button data-action="settings">${t('连接真实记录 ↗')}</button></div>` : isDemo ? `<div class="preview-banner demo-banner" role="status"><span>${t('演示空间 · 示例数据，不连接真实 Agent，也不改动你的记录')}</span><button data-action="exit-demo">${t('退出演示，回到我的记录')}</button></div>` : ''}${status !== 'ready' ? `<div class="connection-banner ${status === 'error' ? 'error' : ''}" role="status">${escape(status === 'error' ? t(error) : t('正在读取本地记录…'))}<button data-action="reconnect">${t('重新连接')}</button></div>` : ''}${workerId && view.nodes.has(workerId) ? workerPage(view.nodes.get(workerId)) : composing ? newSessionPage() : overview ? overviewPage() : current() ? sessionPage(current()) : emptyPage()}</main>`;
   const pane = document.querySelector('.conversation-scroll'); if (pane) pane.scrollTop = assistant && returning && assistantScroll.has(page) ? assistantScroll.get(page) : scroll;
   const dock = document.querySelector('.dock-body'); if (dock) dock.scrollTop = dockScroll;
+  const sidebarList = document.querySelector('.session-list'); if (sidebarList) sidebarList.scrollTop = sidebarScroll;
+  if (focusedWorkspaceFilter !== undefined) document.querySelector(`[data-workspace-provider="${CSS.escape(focusedWorkspaceFilter)}"]`)?.focus();
   for (const el of app.querySelectorAll('details')) { if (openDetails.includes(el.dataset.key)) el.open = true; else if (el.open && closedDetails.has(el.dataset.key)) el.open = false; }
   for (const form of app.querySelectorAll('.native-question-form')) {
     const key = form.dataset.questionCall + '/' + form.dataset.questionId;
@@ -444,10 +478,14 @@ function render(follow = false) {
 }
 
 function sidebar() {
-  const sessions = view.sessions.filter(s => !search || [s.name, workspaceOf(s), ...s.members.map(n => n.provider)].join(' ').toLowerCase().includes(search.toLowerCase()));
   const waiting = [...view.nodes.values()].reduce((n, node) => n + node.requests.filter(r => r.needsUser).length, 0);
-  const groups = new Map();
-  for (const s of sessions) { const w = workspaceOf(s); if (!groups.has(w)) groups.set(w, []); groups.get(w).push(s); }
+  const workspaces = isDemo || browserPreview ? [] : agentWorkspaces.workspaces;
+  const allGroups = workspaceGroups(workspaces, view.sessions, { windows: desk.platform === 'win32' });
+  const mainProvider = composing ? draftValue('provider') || 'claude-code' : current()?.provider || assistantSettings.provider;
+  const groups = workspaceGroups(workspaces, view.sessions, { windows: desk.platform === 'win32', search, provider: workspaceProvider, mainProvider });
+  const sourceProviders = [...new Set(allGroups.flatMap(group => group.providers))].sort();
+  if (workspaceProvider && !sourceProviders.includes(workspaceProvider)) sourceProviders.push(workspaceProvider);
+  const filterMenu = openMenu === 'workspace-filter' ? `<div class="menu-pop workspace-filter-menu" role="menu" aria-label="${t('按 Agent 筛选')}"><div class="menu-label">${t('按 Agent 筛选')}</div>${menuItem('data-workspace-provider=""', icon('layers'), t('所有 Agent'), '', !workspaceProvider)}<div class="menu-divider"></div><div class="menu-scroll">${sourceProviders.map(p => menuItem(`data-workspace-provider="${escape(p)}"`, logo(p, ''), providers[p] || p, '', workspaceProvider === p)).join('')}</div></div>` : '';
   function item(s) {
     const on = selected === s.id && !overview && !composing, asks = s.members.reduce((n, node) => n + node.requests.filter(r => r.needsUser).length, 0);
     const state = asks ? `<span class="session-state is-waiting">${t('{count} 等你', { count: asks })}</span>` : !s.done ? `<span class="session-state is-running" title="${t('进行中')}"><i></i></span>` : `<time>${escape(relTime(s.updated))}</time>`;
@@ -455,19 +493,21 @@ function sidebar() {
   }
   // Few folders: all open. Many: the three most recent, plus the current and any still running.
   // The icon rail (collapsed, or a narrow window) shows every session as its agent's logo.
-  const recent = new Set([...groups.keys()].slice(0, 3)), rail = collapsed || window.innerWidth <= 860;
-  function group([w, list]) {
+  const recent = new Set(groups.slice(0, 3).map(group => group.path)), rail = collapsed || window.innerWidth <= 860;
+  function group({ path: w, name, sessions: list, providers: sources, available }) {
     const here = list.some(s => s.id === selected && !overview && !composing), live = list.some(s => !s.done);
-    const open = search || rail ? true : workspaceOpen.has(w) ? workspaceOpen.get(w) : groups.size <= 4 || here || live || recent.has(w);
-    return `<div class="workspace-group ${open ? 'is-open' : ''} ${here ? 'has-current' : ''}"><button class="workspace-row" data-workspace-toggle="${escape(w)}" aria-expanded="${open}" title="${escape(w ? displayPath(w) : t('未知工作目录'))}">${icon(open ? 'folder-open' : 'folder')}<span class="sidebar-text">${escape(w ? baseName(w) : t('其他'))}</span>${!open && live ? '<i class="group-live" aria-hidden="true"></i>' : ''}</button>${open ? `<div class="workspace-sessions">${list.map(item).join('')}</div>` : ''}</div>`;
+    const open = search || rail ? true : workspaceOpen.has(w) ? workspaceOpen.get(w) : groups.length <= 4 || here || live || recent.has(w);
+    const title = [w ? displayPath(w) : t('未知工作目录'), sources.map(p => providers[p] || p).join(' · '), available ? '' : t('目录不可用')].filter(Boolean).join('\n');
+    const startLabel = t('在 {project} 中新建会话', { project: name || baseName(w) });
+    return `<div class="workspace-group ${open ? 'is-open' : ''} ${here ? 'has-current' : ''}" data-workspace-path="${escape(w)}"><div class="workspace-heading"><button class="workspace-row" ${list.length ? `data-workspace-toggle="${escape(w)}" aria-expanded="${open}"` : `data-new-workspace="${escape(w)}" ${available ? '' : 'disabled'}`} title="${escape(title)}">${icon(open && list.length ? 'folder-open' : 'folder')}<span class="sidebar-text">${escape(name || (w ? baseName(w) : t('其他')))}</span>${!open && live ? '<i class="group-live" aria-hidden="true"></i>' : ''}</button>${w ? `<button class="nav-icon workspace-new" data-new-workspace="${escape(w)}" title="${escape(startLabel)}" aria-label="${escape(startLabel)}" ${available ? '' : 'disabled'}>${icon('plus')}</button>` : ''}</div>${open && list.length ? `<div class="workspace-sessions">${list.map(item).join('')}</div>` : ''}</div>`;
   }
   const s = current(), context = isDemo ? [t('演示空间'), t('示例数据 · 不连接真实 Agent')] : status !== 'ready' ? ['AutoSwarm', t('等待连接')] : composing ? [t('新会话'), t('实时同步')]
     : overview ? [t('私人助理'), t('{count} 个会话 · 实时同步', { count: view.sessions.length })] : s ? [t('本会话'), t('{count} 个 Agent · 实时同步', { count: s.members.length })] : ['AutoSwarm', t('实时同步')];
   return `<aside><button class="new-session ${composing ? 'active' : ''}" data-action="new-session" title="${t('新会话：选主 Agent、模型和工作目录')}">${icon('plus-circle')}<span class="sidebar-text">${t('新会话')}</span></button>
     <button class="assistant-link ${overview && !composing ? 'active' : ''}" data-action="overview" title="${t('私人助理')}">${brand(18)}<span class="sidebar-text"><strong>${t('私人助理')}</strong></span>${waiting ? `<span class="count-tag sidebar-text" title="${t('{count} 件等你决定', { count: waiting })}">${t('{count} 等你', { count: waiting })}</span><i class="attention-dot" aria-hidden="true"></i>` : ''}</button>
-    <div class="nav-label"><span>${t('工作区')}</span><button class="nav-icon" data-action="search" title="${t('查找会话')}" aria-label="${t('查找会话')}" aria-expanded="${searchOpen || !!search}">${icon('search')}</button><button class="nav-icon" data-action="new-session" title="${t('新会话')}" aria-label="${t('新会话')}">${icon('plus')}</button></div>
+    <div class="nav-label"><span>${t('工作区')}</span><button class="nav-icon" data-action="search" title="${t('查找会话')}" aria-label="${t('查找会话')}" aria-expanded="${searchOpen || !!search}">${icon('search')}</button><div class="menu-anchor"><button class="nav-icon" data-menu="workspace-filter" title="${t('按 Agent 筛选')}${workspaceProvider ? ' · ' + escape(providers[workspaceProvider] || workspaceProvider) : ''}" aria-label="${t('按 Agent 筛选')}" aria-haspopup="menu" aria-expanded="${openMenu === 'workspace-filter'}" aria-pressed="${!!workspaceProvider}">${icon('filter')}</button>${filterMenu}</div><button class="nav-icon" data-action="refresh-workspaces" title="${t('刷新项目')}" aria-label="${t('刷新项目')}" ${workspaceLoading || isDemo || browserPreview ? 'disabled' : ''}>${icon('reload')}</button><button class="nav-icon" data-action="new-session" title="${t('新会话')}" aria-label="${t('新会话')}">${icon('plus')}</button></div>
     ${searchOpen || search ? `<div class="search-box"><span class="search-glyph">${icon('search')}</span><input id="search" placeholder="${t('查找会话或目录')}" aria-label="${t('查找会话')}" value="${escape(search)}"></div>` : ''}
-    <div class="session-list">${[...groups.entries()].map(group).join('') || `<p class="nav-empty">${search ? t('没有匹配的会话') : t('还没有会话')}</p>`}</div>
+    <div class="session-list">${groups.map(group).join('') || `<p class="nav-empty">${search || workspaceProvider ? t('没有匹配的项目或会话') : workspaceLoading ? t('正在读取…') : t('未找到已保存的 Agent 项目')}</p>`}${!isDemo && !browserPreview && (workspaceError || agentWorkspaces.warnings.length) ? `<p class="nav-empty" role="status">${escape(workspaceError || t('部分 Agent 项目无法读取，请刷新重试。'))}</p>` : ''}</div>
     <div class="sidebar-bottom">${updateButton()}<div class="source-info" title="${escape(data.home || '')}"><span class="connection-dot ${status === 'ready' ? 'connected' : ''}"></span><span class="sidebar-text"><strong>${escape(context[0])}</strong><small>${escape(context[1])}</small></span></div><button class="settings-button" data-action="settings" title="${t('连接与设置')}">${icon('settings')}<span class="sidebar-text">${t('设置')}</span></button></div></aside>`;
 }
 
@@ -483,13 +523,13 @@ function header() {
     const provider = view.assistant?.provider || assistantSettings.provider || 'claude-code', task = view.assistant?.latest.task || {};
     const tuned = [task.model || assistantSettings.model, task.effort || assistantSettings.effort].filter(Boolean).join(' · ');
     const place = task.workspace || assistantSettings.workspace;
-    return `<div class="page-header assistant-header"><div class="page-heading"><div class="heading-line"><h1>${t('私人助理')}</h1><div class="header-chips"><button class="meta-chip" data-action="settings" title="${t('助理设置')}">${logo(provider)}<span>${escape(providers[provider] || provider)}${tuned ? ` · ${escape(tuned)}` : ''}</span></button>${place ? `<span class="meta-chip" title="${escape(displayPath(place))}">${icon('folder')}<span>${escape(baseName(place))}</span></span>` : ''}</div></div>${tabBar()}</div>${headerControls()}</div>`;
+    return `<div class="page-header assistant-header"><div class="page-heading"><div class="heading-line"><h1>${t('私人助理')}</h1><div class="header-chips"><button class="meta-chip" data-action="settings" title="${t('助理设置')}">${logo(provider)}<span>${escape(providers[provider] || provider)}${tuned ? ` · ${escape(tuned)}` : ''}</span></button>${place ? `<span class="meta-chip" title="${escape(displayPath(place))}">${icon('folder')}<span>${escape(projectName(place, provider))}</span></span>` : ''}</div></div>${tabBar()}</div>${headerControls()}</div>`;
   }
   const s = current();
   if (!s) return `<div class="page-header"><div class="page-heading"><h1>${t('连接你的 Agent 团队')}</h1></div>${headerControls()}</div>`;
   const tuned = !s.external ? [s.latest.task.model, s.latest.task.effort].filter(Boolean).join(' · ') : '', place = workspaceOf(s);
   const mode = !s.external && (data.agents[s.id]?.permission || s.latest.task.permission);
-  return `<div class="page-header"><div class="page-heading"><div class="heading-line"><h1 title="${escape(s.name)}">${escape(s.name)}</h1><div class="header-chips"><span class="meta-chip">${logo(s.provider)}<span>${s.external ? t('外部主控 · ') : t('主控 · ')}${escape(providers[s.provider] || s.provider)}${tuned ? ` · ${escape(tuned)}` : ''}</span></span>${place ? `<span class="meta-chip" title="${escape(displayPath(place))}">${icon('folder')}<span>${escape(baseName(place))}</span></span>` : ''}${mode ? permissionChip(s.provider, mode, 'session-permission', 'menu-down', t('这个会话的权限 · 从下一条消息开始生效')) : ''}</div></div>${tabBar()}</div>${headerControls()}</div>`;
+  return `<div class="page-header"><div class="page-heading"><div class="heading-line"><h1 title="${escape(s.name)}">${escape(s.name)}</h1><div class="header-chips"><span class="meta-chip">${logo(s.provider)}<span>${s.external ? t('外部主控 · ') : t('主控 · ')}${escape(providers[s.provider] || s.provider)}${tuned ? ` · ${escape(tuned)}` : ''}</span></span>${place ? `<span class="meta-chip" title="${escape(displayPath(place))}">${icon('folder')}<span>${escape(projectName(place, s.provider))}</span></span>` : ''}${mode ? permissionChip(s.provider, mode, 'session-permission', 'menu-down', t('这个会话的权限 · 从下一条消息开始生效')) : ''}</div></div>${tabBar()}</div>${headerControls()}</div>`;
 }
 
 function emptyPage() {
@@ -763,7 +803,7 @@ function newSessionPage() {
     <div class="home-title"><span class="home-mark">${brand(34)}</span><h2>${t('开始一项新工作')}</h2></div>
     <form id="session-form" class="home-form" aria-busy="${busy}">
       <div class="home-context">
-        <div class="menu-anchor"><button type="button" class="context-chip ${workspace ? '' : 'is-empty'}" data-menu="workspace" aria-expanded="${openMenu === 'workspace'}" title="${escape(workspace ? t('工作目录 · {path}', { path: displayPath(workspace) }) : t('选择工作目录'))}">${icon('folder')}<span>${escape(workspace ? baseName(workspace) : t('选择工作目录'))}</span>${icon('down')}</button>${openMenu === 'workspace' ? workspaceMenu(workspace) : ''}</div>
+        <div class="menu-anchor"><button type="button" class="context-chip ${workspace ? '' : 'is-empty'}" data-menu="workspace" aria-expanded="${openMenu === 'workspace'}" title="${escape(workspace ? t('工作目录 · {path}', { path: displayPath(workspace) }) : t('选择工作目录'))}">${icon('folder')}<span>${escape(workspace ? projectName(workspace, provider) : t('选择工作目录'))}</span>${icon('down')}</button>${openMenu === 'workspace' ? workspaceMenu(workspace) : ''}</div>
         <div class="menu-anchor"><button type="button" class="context-chip" id="session-agent" data-menu="agent" aria-expanded="${openMenu === 'agent'}" title="${t('主 Agent')}">${logo(provider, '')}<span>${escape(name)}</span>${icon('down')}</button>${openMenu === 'agent' ? agentMenu(provider) : ''}</div>
       </div>
       <div class="composer-card">
@@ -963,7 +1003,13 @@ document.addEventListener('click', async event => {
     if (button.dataset.zoom !== undefined) { zoomFactor = await desk.zoom(Number(button.dataset.zoom)); renderSettings(); return; }
     if (button.dataset.refreshModels) { await refreshCatalog(button.dataset.refreshModels, button.dataset.ctx); return; }
     if (button.dataset.menu) { openMenu = openMenu === button.dataset.menu ? null : button.dataset.menu; modelFilter = '';
-      if (openMenu === 'model' || openMenu === 'a-model') askCatalog(openMenu === 'model' ? draftValue('provider') || 'claude-code' : assistantPick?.provider || assistantSettings.provider || 'claude-code'); button.dataset.menu.startsWith('a-') ? renderSettings() : render(true); return; }
+      if (openMenu === 'workspace') readWorkspaces();
+      if (openMenu === 'model' || openMenu === 'a-model') askCatalog(openMenu === 'model' ? draftValue('provider') || 'claude-code' : assistantPick?.provider || assistantSettings.provider || 'claude-code'); button.dataset.menu.startsWith('a-') ? renderSettings() : render(true);
+      if (openMenu === 'workspace-filter') document.querySelector('.workspace-filter-menu [aria-checked="true"]')?.focus();
+      return; }
+    if (button.dataset.workspaceProvider !== undefined) {
+      workspaceProvider = button.dataset.workspaceProvider; openMenu = null; render(); document.querySelector('[data-menu="workspace-filter"]')?.focus(); return;
+    }
     if (button.dataset.pickAgent !== undefined || button.dataset.pickModel !== undefined || button.dataset.pickEffort !== undefined || button.dataset.pickWorkspace !== undefined) {
       const ctx = button.dataset.ctx === 'assistant' ? 'assistant' : 'session';
       const get = key => ctx === 'assistant' ? assistantPick?.[key] || '' : draftValue(key);
@@ -988,6 +1034,11 @@ document.addEventListener('click', async event => {
     }
     if (button.dataset.assistantSwitch) { if (!isDemo && button.getAttribute('aria-current') !== 'true') await switchAssistant(button.dataset.assistantSwitch); return; }
     if (button.dataset.workspaceToggle !== undefined) { const w = button.dataset.workspaceToggle, now = button.getAttribute('aria-expanded') === 'true'; workspaceOpen.set(w, !now); render(true); return; }
+    if (button.dataset.newWorkspace !== undefined) {
+      sessionDraft.workspace = button.dataset.newWorkspace;
+      workerId = null; overview = false; composing = true; sessionError = ''; openMenu = null;
+      wantSkill(draftValue('provider') || 'claude-code'); render(); document.querySelector('#session-input')?.focus(); return;
+    }
     if (button.dataset.example) { assistantDraft = button.dataset.example; render(); document.querySelector('#assistant-input')?.focus(); return; }
     if (button.dataset.decision) {
       button.disabled = true;
@@ -1027,6 +1078,7 @@ document.addEventListener('click', async event => {
     }
     if (button.dataset.reveal) return await desk.reveal(button.dataset.reveal);
     switch (button.dataset.action) {
+      case 'refresh-workspaces': readWorkspaces(); render(true); break;
       case 'focus-chat': document.querySelector('#chat-input')?.focus(); break;
       case 'assignment': { const card=document.querySelector('details.assignment-card'); if(card)card.open=true; document.querySelector('#assignment')?.scrollIntoView({block:'start',behavior:'smooth'}); break; }
       case 'worker-back': workerId = null; render(); break;
@@ -1083,6 +1135,8 @@ document.addEventListener('input', event => {
   const caret = event.target.selectionStart; search = event.target.value; render();
   const input = document.querySelector('#search'); input.focus(); input.setSelectionRange(caret, caret);
 });
+window.addEventListener('focus', () => readWorkspaces());
+setInterval(() => { if (document.visibilityState === 'visible') readWorkspaces(); }, 30000);
 for (const modal of [settings, detail]) modal.addEventListener('click', event => { if (event.target === modal) { const box = modal.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) modal.close(); } });
 function openPending() {
   if (!pendingSession || !view.sessions.some(s => s.id === pendingSession)) return;
@@ -1093,7 +1147,7 @@ function receive(frame) {
   let changedHome = false;
   const priorAssistantSettings = assistantSettings;
   const wasDemo = isDemo;
-  if (frame.event === 'connecting') { streamEpoch++; nativeCache.clear(); streamCache.clear(); loaded.clear(); reading.clear(); assistantSubmitting = false; assistantError = ''; }
+  if (frame.event === 'connecting') { streamEpoch++; nativeCache.clear(); streamCache.clear(); loaded.clear(); reading.clear(); assistantSubmitting = false; assistantError = ''; workspaceEpoch++; agentWorkspaces = { workspaces: [], warnings: [] }; workspaceLoading = false; workspaceError = ''; }
   if (frame.theme && frame.theme !== themeChoice) { themeChoice = frame.theme; applyTheme(); }
   isDemo = frame.demo; python = frame.python; assistantSettings = frame.assistantSettings || {};
   sessionDefaults = frame.sessionDefaults || {}; available = frame.available || null; shellPrefs = frame.shell || {}; permissionPrefs = frame.permissions || {};
@@ -1104,6 +1158,9 @@ function receive(frame) {
   skills = frame.skills || (frame.demo ? DEMO_SKILLS : null);
   ruleInfo = frame.rules || {};
   if (frame.event === 'snapshot') {
+    if (lastHome !== frame.data.home || wasDemo !== isDemo) {
+      workspaceEpoch++; agentWorkspaces = { workspaces: [], warnings: [] }; workspaceLoading = false; workspaceError = '';
+    }
     const priorTarget = current()?.target;
     status = 'ready'; data = frame.data; view = project(data);
     if(priorTarget && view.sessions.some(s=>s.id===priorTarget))selected=priorTarget;
@@ -1120,7 +1177,9 @@ function receive(frame) {
     if (!view.sessions.some(s => s.id === selected)) selected = view.sessions[0]?.id;
   } else { status = frame.event; error = frame.message || ''; }
   if (changedHome) { const pane=document.querySelector('.conversation-scroll'); if(pane)pane.scrollTop=0; }
+  if (changedHome) workspaceProvider = '';
   render(!changedHome);
+  if (changedHome || (!priorAssistantSettings.ready && assistantSettings.ready)) readWorkspaces();
   if (settings.open && (changedHome || priorAssistantSettings.workspace !== assistantSettings.workspace || priorAssistantSettings.ready !== assistantSettings.ready || priorAssistantSettings.binding?.controller_id !== assistantSettings.binding?.controller_id || priorAssistantSettings.binding?.assistant_agent_id !== assistantSettings.binding?.assistant_agent_id)) renderSettings();
 }
 function navigate(target = {}) {
@@ -1377,6 +1436,12 @@ function rememberQuestion(event) {
 document.addEventListener('input',rememberQuestion);
 document.addEventListener('change',rememberQuestion);
 document.addEventListener('keydown', event => {
+  if (event.target.closest?.('.workspace-filter-menu') && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    const items = [...document.querySelectorAll('.workspace-filter-menu [data-workspace-provider]')], index = items.indexOf(event.target);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    event.preventDefault(); items[next]?.focus(); return;
+  }
+  if (event.key === 'Escape' && openMenu === 'workspace-filter') { openMenu = null; render(); document.querySelector('[data-menu="workspace-filter"]')?.focus(); event.preventDefault(); return; }
   if (event.target.id === 'search' && event.key === 'Escape') { search = ''; searchOpen = false; render(); return; }
   if (event.key === 'Escape' && openMenu) { const inSettings = openMenu.startsWith('a-'); openMenu = null; inSettings ? renderSettings() : render(true); event.preventDefault(); return; }
   if (['assistant-input','chat-input','session-input'].includes(event.target.id) && event.key === 'Enter' && !event.shiftKey && !event.isComposing) {

@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const { merge } = createRequire(import.meta.url)('../electron/user-env.cjs');
+const { independent } = createRequire(import.meta.url)('../electron/user-env.cjs');
+
+test('independent agents discard the app-only registered Core flag and retain native permissions', () => {
+  const env = { CODEX_WINDOWS_REGISTERED_CORE: '1', CODEX_THREAD_ID: 'caller', AUTOSWARM_HOME: 'caller-home',
+    CODEX_HOME: 'native-profile', CODEX_PERMISSION_PROFILE: 'read-only', CODEX_SANDBOX_NETWORK_DISABLED: '1', API_KEY: 'fixture' };
+  const result = independent(env);
+  assert.deepEqual(result, { CODEX_HOME: 'native-profile', CODEX_PERMISSION_PROFILE: 'read-only', CODEX_SANDBOX_NETWORK_DISABLED: '1', API_KEY: 'fixture' });
+  assert.equal(env.CODEX_WINDOWS_REGISTERED_CORE, '1', 'the calling app is unchanged');
+  assert.equal(merge(result, [], [['CODEX_WINDOWS_REGISTERED_CORE', 'REG_SZ', '1']]).CODEX_WINDOWS_REGISTERED_CORE, undefined);
+  assert.equal(mergeShell(result, { CODEX_WINDOWS_REGISTERED_CORE: '1' }).CODEX_WINDOWS_REGISTERED_CORE, undefined);
+});
 
 test('the registry adds what a new login would see and replaces nothing Desk has', () => {
   const env = { Path: 'C:\\a;C:\\b', X: '1', USERPROFILE: 'C:\\Users\\me', SystemRoot: 'C:\\Windows' };
