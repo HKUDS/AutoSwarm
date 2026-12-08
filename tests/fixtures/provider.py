@@ -366,3 +366,6 @@ else:
                 if allowed:
                     Path(marker).write_text("executed", encoding="utf-8")
                 finished("approved" if allowed else "denied")
+    if provider == "codex" and "hang-on-eof" in args:
+        # Codex app-server on Windows lacks a stdio EOF shutdown watchdog and can stall during teardown.
+        time.sleep(120)
