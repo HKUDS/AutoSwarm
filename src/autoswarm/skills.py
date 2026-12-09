@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -13,6 +14,23 @@ from .records import Records, SwarmError
 
 HOSTS = tuple(BINARIES)  # Every agent AutoSwarm launches can be a main agent with the Skill.
 LAUNCHER = re.compile(r"Installed launcher argv[^\n]*\n+```json\s*(\[.*?\])\s*```", re.S)
+
+
+def launcher_section(argv: list[str]) -> str:
+    """The end of SKILL.md: the launcher argv, then the same argv as ready-quoted shell commands.
+
+    The argv's paths often contain spaces ("AutoSwarm Desk.app", "Application Support"); a host that
+    joins them unquoted runs a missing file, and may then fall back to a Python without AutoSwarm.
+    """
+    section = ("\nInstalled launcher argv (append CLI arguments; preserve each argv entry):\n\n```json\n"
+               + json.dumps(argv, ensure_ascii=False) + "\n```\n")
+    if os.name != "nt":
+        return section + "\nThe same launcher as a shell command, quoting included (append CLI arguments):\n\n```sh\n" + shlex.join(argv) + "\n```\n"
+    # Unquoted, PowerShell keeps backslashes but Git Bash drops them; Windows paths never contain '"'.
+    powershell = "& " + " ".join(value if re.fullmatch(r"[\w.:\\/+-]+", value) else "'" + value.replace("'", "''") + "'" for value in argv)
+    cmd = " ".join(value if re.fullmatch(r"[\w.:/+-]+", value) else '"' + value + '"' for value in argv)
+    return (section + "\nThe same launcher as a PowerShell command, quoting included (append CLI arguments):\n\n```powershell\n" + powershell
+            + "\n```\n\nAs a cmd or Git Bash command:\n\n```bat\n" + cmd + "\n```\n")
 
 
 def hermes_home() -> Path:
@@ -145,7 +163,7 @@ def refresh(records: Records, host: str) -> dict:
     shutil.copytree(SOURCE, skill / "scripts/runtime/autoswarm", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "SKILL.md"))
     shutil.copytree(SOURCE / "assets/references", skill / "references", dirs_exist_ok=True)
     template = (SOURCE / "assets/skill-template.md").read_text(encoding="utf-8")
-    (skill / "SKILL.md").write_text(template + "\nInstalled launcher argv (append CLI arguments; preserve each argv entry):\n\n```json\n" + argv + "\n```\n", encoding="utf-8")
+    (skill / "SKILL.md").write_text(template + launcher_section(json.loads(argv)), encoding="utf-8")
     return host_status(host, config=records.config())
 
 

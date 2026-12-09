@@ -1,6 +1,8 @@
 """Desk's AutoSwarm switch: which hosts find a working Skill, and hiding it from one conversation."""
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -76,6 +78,29 @@ class SkillStatusTests(unittest.TestCase):
             with patch.dict(os.environ, {"HERMES_HOME": str(self.user / "custom hermes")}):
                 self.assertEqual(skills.destination("hermes"), self.user / "custom hermes/skills/autoswarm")
 
+    def test_the_shell_commands_run_as_written_with_spaces_in_paths(self):
+        # A host that copies the shell form needs no quoting of its own; both paths here contain spaces.
+        install(self.records, "codex", discover_agents=False)
+        text = (self.user / ".agents/skills/autoswarm/SKILL.md").read_text(encoding="utf-8")
+        argv = json.loads(skills.LAUNCHER.search(text).group(1))
+        self.assertTrue(any(" " in value for value in argv))
+        blocks = dict(re.findall(r"```(sh|powershell|bat)\n(.*?)\n```", text, re.S))
+        if os.name == "nt":
+            commands = {"bat": blocks["bat"] + " --version"}
+            if shutil.which("powershell"):
+                commands["powershell"] = ["powershell", "-NoProfile", "-NonInteractive", "-Command", blocks["powershell"] + " --version"]
+        else:
+            commands = {"sh": ["/bin/sh", "-c", blocks["sh"] + " --version"]}
+        for shell, command in commands.items():
+            run = subprocess.run(command, shell=isinstance(command, str), capture_output=True, text=True, encoding="utf-8", timeout=60)
+            self.assertIn("AutoSwarm", run.stdout, f"{shell}: {run.stderr}")
+        self.assertNotIn("an injected Python -m autoswarm entry point is valid", text)
+        windows = [r"C:\Program Files\AutoSwarm Desk\python.exe", r"C:\skills\launch.py", "--home", r"C:\Users\O'Brien\home"]
+        with patch.object(os, "name", "nt"):
+            blocks = dict(re.findall(r"```(powershell|bat)\n(.*?)\n```", skills.launcher_section(windows), re.S))
+        self.assertEqual(blocks["powershell"], r"& 'C:\Program Files\AutoSwarm Desk\python.exe' C:\skills\launch.py --home 'C:\Users\O''Brien\home'")
+        self.assertEqual(blocks["bat"], r'''"C:\Program Files\AutoSwarm Desk\python.exe" "C:\skills\launch.py" --home "C:\Users\O'Brien\home"''')
+
     def test_cli_reports_status(self):
         env = dict(CLEAN, USERPROFILE=str(self.user), HOME=str(self.user), PYTHONPATH=str(Path(__file__).resolve().parent.parent / "src"))
         run = lambda *args: json.loads(subprocess.run([sys.executable, "-m", "autoswarm", "--home", str(self.records.home), *args], env=env,
@@ -100,6 +125,7 @@ class SkillStatusTests(unittest.TestCase):
         text = (skill / "SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("Old text", text)
         self.assertEqual(skills.LAUNCHER.search(text).group(1), launcher, "The installed launcher stays as it was")
+        self.assertTrue(text.endswith(skills.launcher_section(json.loads(launcher))), "and gains the same shell form as a new install")
         # A copy whose launcher writes to another record directory is left to that directory's AutoSwarm.
         engine_copy.write_text("# an older AutoSwarm", encoding="utf-8")
         other = Records(Path(self.temp.name) / "other records")

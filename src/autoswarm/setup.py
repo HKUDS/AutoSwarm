@@ -12,7 +12,7 @@ from .records import Records, read_json, write_json
 
 
 def install(records: Records, host: str, skill_dir: str | None = None, settings_file: str | None = None, plugin_dir: str | None = None, *, discover_agents: bool = True) -> dict:
-    from .skills import destination as skill_destination
+    from .skills import destination as skill_destination, launcher_section
     if skill_dir:
         destination = Path(skill_dir).expanduser().resolve()
     elif host == "nanobot":
@@ -37,7 +37,7 @@ def install(records: Records, host: str, skill_dir: str | None = None, settings_
     argv = [sys.executable, str(launcher), "--home", str(records.home)]
     skill = (assets / "skill-template.md").read_text(encoding="utf-8")
     shutil.copytree(assets / "references", destination / "references", dirs_exist_ok=True)
-    (destination / "SKILL.md").write_text(skill + "\nInstalled launcher argv (append CLI arguments; preserve each argv entry):\n\n```json\n" + json.dumps(argv, ensure_ascii=False) + "\n```\n", encoding="utf-8")
+    (destination / "SKILL.md").write_text(skill + launcher_section(argv), encoding="utf-8")
     integration = {"host": host, "skill": str(destination), "launcher": argv, "native_return": "endpoint_required"}
     if host == "claude-code":
         path = Path(settings_file).expanduser() if settings_file else Path.home() / ".claude/settings.json"

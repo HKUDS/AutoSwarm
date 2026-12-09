@@ -3,7 +3,7 @@ name: autoswarm
 description: Coordinate local agents for complex tasks, independent subtasks or independent verification. Select suitable available agents, arrange parallel and dependent work, handle child interactions and collect results here. Guide CLI setup when needed.
 ---
 
-The main host uses the installed launcher argv below. Children use the exact CLI argv supplied in their AutoSwarm communication context, including its interpreter and --home; an injected Python -m autoswarm entry point is valid. For configuration, upgrades or failures, read [setup and troubleshooting](references/setup.md).
+The main host runs the installed launcher below exactly as written, quoting included; a different interpreter, or `python -m autoswarm` in place of its launch.py, may not find AutoSwarm. Children use the exact CLI argv supplied in their AutoSwarm communication context, including its interpreter and --home, which may be a `python -m autoswarm` form. For configuration, upgrades or failures, read [setup and troubleshooting](references/setup.md).
 
 For setup, updates or unknown local availability, use `agents` in the actual host environment. Reuse native configuration, models and authentication. Check existing paths and compatible App-bundled executables before proposing a missing CLI. Configure only needed collaborators; obtain any missing installation authorization. Explain the official CLI as the component that lets this assistant delegate work while the user continues in their current App. Handle configuration yourself; read [setup and troubleshooting](references/setup.md) when connecting or recovering a collaborator. An empty authentication list does not establish that login is needed.
 
