@@ -73,7 +73,7 @@ https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
     <td align="center" width="25%"><p><img src="docs/assets/agents/kimi.png" width="48" height="48" alt="Kimi Code logo"><br><strong>Kimi Code</strong></p></td>
   </tr>
   <tr>
-    <td align="center" width="25%"><p><img src="docs/assets/agents/jiuwen.svg" width="48" height="48" alt=""><br><strong>JiuwenSwarm</strong></p></td>
+    <td align="center" width="25%"><p><img src="docs/assets/agents/jiuwen.svg" width="48" height="48" alt=""><br><strong>WorkSwarm</strong></p></td>
   </tr>
 </table>
 
