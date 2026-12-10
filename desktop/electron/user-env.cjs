@@ -20,7 +20,10 @@ const SKIP = new Set(['PATH', 'TEMP', 'TMP', 'USERNAME', 'USERPROFILE', 'APPDATA
   'SSLKEYLOGFILE']);
 
 // Agent identity is never inherited (main.cjs removes it), a registry copy neither.
-const IDENTITY = /^(AUTOSWARM_|CODEX_THREAD_ID$|CLAUDECODE$|CLAUDE_SESSION_ID$)/i;
+// The registered-Core flag belongs to the launching Codex app. A standalone
+// CLI inheriting it cannot launch its sandbox: it is not that registered app.
+const IDENTITY = /^(AUTOSWARM_|CODEX_THREAD_ID$|CLAUDECODE$|CLAUDE_SESSION_ID$|CODEX_WINDOWS_REGISTERED_CORE$)/i;
+const independent = env => Object.fromEntries(Object.entries(env).filter(([name]) => !IDENTITY.test(name)));
 const lookup = (env, name) => Object.entries(env).find(([key]) => key.toUpperCase() === name.toUpperCase())?.[1];
 const expand = (value, env) => value.replace(/%([^%]+)%/g, (all, name) => lookup(env, name) ?? all);
 
@@ -118,4 +121,4 @@ function current(env, command, prefix = []) {
   });
 }
 
-module.exports = { current, merge, mergeShell, parseShell };
+module.exports = { current, merge, mergeShell, parseShell, independent };

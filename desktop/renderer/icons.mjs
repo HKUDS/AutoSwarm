@@ -32,6 +32,7 @@ const paths = {
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  filter: '<path d="M4 5h16l-6 7v7l-4-2v-5z"/>',
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   message: '<path d="M4 5h16v11H9l-5 4z"/>',
   file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',

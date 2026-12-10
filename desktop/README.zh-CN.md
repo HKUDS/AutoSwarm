@@ -41,6 +41,13 @@ npm run demo                               # 演示数据，不连接真实 Agen
 - **触发规则**：在设置里创建 `triggers.json`，按「什么时候 + 做什么」写规则，例如 Codex 等你批准时弹出写清会话的通知、外部会话完成时不弹通知、会话失败时请私人助理查明原因。
 - **设置**：中文/英文、缩放（Ctrl + = / −，macOS 上用 ⌘）、深浅色、过程记录另存、Python 解释器、演示空间（横幅或右上角可随时退出）。
 
+侧栏「工作区」会自动读取全部 13 款受支持 Agent 的项目注册表或目录索引，列出本地项目目录，
+包括从未在 AutoSwarm 中使用过的项目；相同路径与已有 Desk 工作区合并。
+点项目或旁边的「+」即可用任意主 Agent 新建会话，无需导出或导入。
+搜索旁可按 Agent 筛选，搜索也匹配项目名和路径。连接、窗口重新获得焦点时以及
+可见期间每 30 秒自动刷新，也可手动刷新；新会话的工作目录菜单仍保留这些项目。
+具体来源及限制见 [项目发现说明](../docs/agent-workspaces.md)；可读取的元数据因 Agent 和版本而异。
+
 ## 支持的 Agent
 
 Claude Code、Codex、Cursor、OpenCode、Copilot CLI、Muse、CodeBuddy、Hermes、Nanobot、DeepSeek Harness、Grok Build、Kimi Code、JiuwenSwarm。
