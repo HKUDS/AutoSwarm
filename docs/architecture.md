@@ -17,6 +17,7 @@ AutoSwarm can be used in two ways: **as a plugin** (one Skill plus the CLI, inst
 | Return to the original conversation | `hosts.py`, `wire.py`, `hooks.py`, `assets/opencode.js` | Connects to the actual original conversation and handles the waiting, busy and idle cases; host abilities are independent of the child agent's brand |
 | Small records | `records.py` | Stores delegations, results and delivery receipts with atomic file publication and OS locks; never copies native full histories |
 | Model and Skill queries | `models.py`, `skills.py` | `models` lists the models and reasoning efforts an agent reports itself (no model call); `skills` checks, verifies and refreshes the Skill each host can find; shared by the plugin and Desk |
+| Project conversation lookup | `codex_threads.py` | `handoff find` lists the Codex conversations whose recorded directory is exactly the given project, through Codex's account-scoped `thread/list`; it returns only ID, title, directory and update time, never message content, and opens or changes no conversation. A managed child sees only conversations it may message, in its own project |
 
 MCP is not a current dependency. The CLI already gives every host that can run commands one calling surface; native hooks/plugins handle asynchronous wake-ups beyond a tool's return. A host that needs MCP later can add a thin tool layer outside the same core without replacing execution or records.
 
