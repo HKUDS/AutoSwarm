@@ -17,6 +17,7 @@ from .records import Records, now, read_json, write_json
 
 STOP_GRACE = 15.0  # Seconds a stopped agent has to exit before it is ended outright.
 OUTPUT_GRACE = 2.0  # Seconds to wait for more output once the agent itself has exited.
+CODEX_CLOSE_GRACE = 5.0  # Seconds Codex app-server has to exit after stdin EOF before stop_child.
 
 
 def execute(records: Records, call_id: str) -> int:
@@ -106,11 +107,16 @@ def _execute(records: Records, call_id: str) -> int:
                 reader.start()
                 native.start()
                 closing, deadline = False, 0.0
+                close_deadline = 0.0
                 while process.poll() is None:
                     if cancelled and time.monotonic() > deadline:
                         # Stopped but still running (it ignored the request or its stop signal): end it outright.
                         platform.stop_child(process, force=True)
                         deadline = time.monotonic() + STOP_GRACE
+                    if closing and not cancelled and close_deadline and time.monotonic() > close_deadline:
+                        # Codex app-server on Windows lacks a stdio EOF shutdown watchdog and can hang in teardown.
+                        platform.stop_child(process, force=True)
+                        close_deadline = time.monotonic() + STOP_GRACE
                     if (directory / "cancel.json").exists() and not cancelled:
                         cancelled, deadline = True, time.monotonic() + STOP_GRACE
                         if task["provider"] == "kimi" and native.ready and not native.turn_done.is_set():
@@ -154,6 +160,8 @@ def _execute(records: Records, call_id: str) -> int:
                             native.end_input()
                             if task["provider"] in OWNED_SERVERS:
                                 platform.stop_child(process)
+                            elif task["provider"] == "codex":
+                                close_deadline = time.monotonic() + CODEX_CLOSE_GRACE
                     time.sleep(0.1)
                 # Its output ends when every holder of the pipe has closed it. A process the agent started and
                 # left running (a server, a watcher) can inherit the pipe on Windows and hold it as long as it
@@ -178,7 +186,7 @@ def _execute(records: Records, call_id: str) -> int:
                     failure.clear()
                     preserved_original = True
                 result["exit_code"] = process.returncode
-                success_exit = preserved_original or process.returncode == 0 or (task["provider"] in OWNED_SERVERS and output.terminal)
+                success_exit = preserved_original or process.returncode == 0 or ((task["provider"] in OWNED_SERVERS or task["provider"] == "codex") and output.terminal)
                 result["outcome"] = "cancelled" if cancelled or output.cancelled else ("completed" if success_exit and not output.error and not failure and output.terminal else "failed")
                 result["error"] = output.error or (failure[0] if failure else None)
                 if output.error_code:
