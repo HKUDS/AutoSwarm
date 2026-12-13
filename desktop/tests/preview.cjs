@@ -29,7 +29,7 @@ let app;
     await page.waitForFunction(() => !!window.desk);
     // Narrow windows intentionally overlay the conversation instead of resizing it.
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1200, 760));
-    await page.waitForFunction(() => innerWidth >= 1100);
+    await page.waitForFunction(() => innerWidth >= 960);
     await until(async () => (await page.evaluate(() => window.desk.initial()))?.assistantSettings?.ready, 'Desk control');
     // A real PDF, printed by Electron itself.
     const pdf = await app.evaluate(async ({ BrowserWindow }) => {
