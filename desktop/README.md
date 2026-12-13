@@ -18,7 +18,7 @@ Desk is just one user of the AutoSwarm CLI. Without Desk, AutoSwarm still works 
 
 **Without installing**: each release also has `AutoSwarm-Desk-<version>-win-x64.zip`; unzip it and run `AutoSwarm Desk.exe`. This copy does not update itself; the sidebar links to a new version when there is one.
 
-**From source** (Node.js 20+, Python 3.10+):
+**From source** (Node.js 22.12.0+, Python 3.10+):
 
 ```powershell
 cd desktop
