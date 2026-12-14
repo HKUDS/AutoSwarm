@@ -51,6 +51,22 @@ https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
 
 <p align="center"><img src="docs/assets/desk/AutoSwarm_Desk.png" width="900" alt="AutoSwarm Desk 产品图"></p>
 
+## 📰 最新动态
+
+- **2026-12-14** 🛡️ **Desk 安全更新（尚未发布）** — Electron 升级至 45.7.0，修复了 [#91](https://github.com/HKUDS/AutoSwarm/issues/91) 中的依赖安全问题。Mac 窗口缩窄时，发送按钮也能完整显示。
+- **2026-12-09** 🛠️ **Skill 启动修复** — [启动命令](https://github.com/HKUDS/AutoSwarm/commit/a341d06d782c8c73dacca9078b0e9e3c825747bb)会自动为含空格的路径加上引号，agent 可以直接执行。
+- **2026-11-26** 🤖 **[Desk 0.1.2](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.2)** — 支持调用单个 WorkSwarm agent 或整个团队。会话不再卡在「正在停止」，私人助理会记住上次的阅读位置。
+
+<details>
+<summary>更早的动态</summary>
+
+- **2026-11-20** 🔎 **[Desk 0.1.1](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.1)** — Desk 可以直接从更多 agent 的会话记录中读取工具调用、回复和 token 用量。
+- **2026-11-08** 🍎 **[Desk macOS 版](desktop/README.zh-CN.md)** — 提供 [Apple 芯片版](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-arm64.dmg)和 [Intel 版](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-x64.dmg)，均自带 Python。
+- **2026-11-06** 🖥️ **[Desk Windows 版](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.0)** — 在同一个窗口管理会话和审批。[安装包](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-Setup.exe)自带 Python，支持自动更新。
+- **2026-10-20** 🐝 **OpenOPC → AutoSwarm** — AutoSwarm v2 让你已有的 agent 协同工作，完整保留了 [v1.0.0 源码](autoswarm-v1.0.0/ARCHIVE.md)。
+
+</details>
+
 ## 🤖 支持的 agent
 
 <table width="100%">
@@ -82,12 +98,6 @@ https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
 ## 🖥️ AutoSwarm Desk 应用界面
 
 <p align="center"><img src="docs/assets/desk/desk-zh.png" width="880" alt="AutoSwarm Desk 应用界面"></p>
-
-## 📰 News
-
-- **AutoSwarm Desk macOS 版发布**：同一个应用，支持 Apple 芯片和 Intel 芯片的 Mac，自带 Python。[Apple 芯片版](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-arm64.dmg) · [Intel 版](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-x64.dmg) · [使用说明](desktop/README.zh-CN.md)
-- **AutoSwarm Desk（Windows 桌面版）发布**：在一个窗口里和私人助理对话，用已支持的十二个 Agent 开会话，查看它们如何分工协作，并处理审批。一个安装程序，自带 Python，自动更新。[下载](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-Setup.exe) · [使用说明](desktop/README.zh-CN.md)
-- **OpenOPC → AutoSwarm**：v2 将 swarm 能力带入用户已有的 agent。旧版完整实现保留在 [v1.0.0 归档](autoswarm-v1.0.0/ARCHIVE.md)中。
 
 ## 后续计划
 

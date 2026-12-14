@@ -60,6 +60,22 @@ Give AutoSwarm a task once. It unifies all your agents into one coordinated team
   />
 </p>
 
+## 📰 News
+
+- **2026-12-14** 🛡️ **Desk security update (unreleased)** — Upgraded Electron to 45.7.0 and patched [dependencies flagged in #91](https://github.com/HKUDS/AutoSwarm/issues/91). The Send button now stays visible in narrow Mac windows.
+- **2026-12-09** 🛠️ **Skill startup fix** — The [launcher command](https://github.com/HKUDS/AutoSwarm/commit/a341d06d782c8c73dacca9078b0e9e3c825747bb) now quotes paths with spaces so agents can run it as written.
+- **2026-11-26** 🤖 **[Desk 0.1.2](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.2)** — Run WorkSwarm as one agent or a team. Turns no longer get stuck on “Stopping”, and the assistant remembers your scroll position.
+
+<details>
+<summary>Earlier news</summary>
+
+- **2026-11-20** 🔎 **[Desk 0.1.1](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.1)** — Desk reads tool calls, replies and token usage directly from more agents’ session records.
+- **2026-11-08** 🍎 **[Desk for macOS](desktop/README.md)** — Download Desk for [Apple silicon](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-arm64.dmg) or [Intel](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-x64.dmg) with Python included.
+- **2026-11-06** 🖥️ **[Desk for Windows](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.0)** — Manage conversations and approvals in one window. The [installer](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-Setup.exe) includes Python and automatic updates.
+- **2026-10-20** 🐝 **OpenOPC → AutoSwarm** — AutoSwarm v2 coordinates the agents you already use. The full [v1.0.0 source](autoswarm-v1.0.0/ARCHIVE.md) remains available.
+
+</details>
+
 <div align="center">
 
 ## 🤖 Agents AutoSwarm Can Call
@@ -132,12 +148,6 @@ AutoSwarm selects, connects, and coordinates the right agents for every task.
 https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
 
 </div>
-
-## 📰 News
-
-- **AutoSwarm Desk for macOS is out**: the same app on Apple silicon and Intel Macs, Python included. [Apple silicon](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-arm64.dmg) · [Intel](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-x64.dmg) · [Guide](desktop/README.md)
-- **AutoSwarm Desk for Windows is out**: a desktop app for AutoSwarm. Talk to a private assistant, start conversations with any of the twelve supported agents, follow how they share the work, and answer their approvals in one window. One installer, Python included, automatic updates. [Download](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-Setup.exe) · [Guide](desktop/README.md)
-- **AutoSwarm is live!**: Full technical details and multi-agent coordination algorithms are available in the [archive](autoswarm-v1.0.0/ARCHIVE.md).
 
 ## 🗺️ Roadmap
 
