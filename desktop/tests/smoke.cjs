@@ -55,6 +55,8 @@ function write(relative, value) {
     await page.locator('aside [data-session="call_01"]').click();
       if(await page.locator('.dock-heading').getAttribute('aria-expanded')==='false')await page.locator('.dock-heading').click();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    const row = page.locator('#chat-form .composer-row');
+    assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth), 'Recipient and send controls fit the narrow composer');
     await page.screenshot({ path: path.join(output, 'narrow.png') });
     await application.close(); application = null;
 

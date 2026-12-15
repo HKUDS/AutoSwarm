@@ -1096,7 +1096,7 @@ button.meta-chip:hover { background: var(--fill-strong); color: var(--text); }
 .menu-absent { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 2px 10px 8px; font-size: 12px; color: var(--text-3); }
 .menu-absent span { display: inline-flex; align-items: center; gap: 5px; }
 .menu-absent .provider-logo { width: 14px; height: 14px; border-radius: 3px; opacity: .55; filter: grayscale(1); }
-.composer-row select { flex: 0 1 auto; width: auto; }
+.composer-row select { flex: 0 1 auto; width: auto; min-width: 0; }
 
 /* ======================================================================
    0.8 · DeepSeek conversation page: bare turns, actions under replies,

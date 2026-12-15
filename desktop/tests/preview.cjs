@@ -23,8 +23,13 @@ let app;
 (async () => {
   try {
     app = await electron.launch({ args: [path.join(root, 'desktop'), '--home=' + home], env, ...(process.env.DESK_EXECUTABLE ? { executablePath: process.env.DESK_EXECUTABLE } : {}) });
+    assert.equal(await app.evaluate(() => process.versions.electron),
+      require('../package-lock.json').packages['node_modules/electron'].version, 'Desk runs the locked Electron version');
     const page = await app.firstWindow();
     await page.waitForFunction(() => !!window.desk);
+    // Narrow windows intentionally overlay the conversation instead of resizing it.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1200, 760));
+    await page.waitForFunction(() => innerWidth >= 960);
     await until(async () => (await page.evaluate(() => window.desk.initial()))?.assistantSettings?.ready, 'Desk control');
     // A real PDF, printed by Electron itself.
     const pdf = await app.evaluate(async ({ BrowserWindow }) => {
@@ -52,8 +57,11 @@ let app;
     await link('notes.md').click();
     await here.locator('.preview-doc h1').waitFor();
     assert.equal(await title(), 'notes.md');
-    const appWith = await page.locator('#app').boundingBox(), paneBox = await pane.boundingBox();
-    assert.ok(appWith.width < appBefore.width - 200 && Math.abs(appWith.x + appWith.width - paneBox.x) < 2, 'The panel sits beside the conversation');
+    await page.waitForFunction(before => {
+      const app = document.querySelector('#app').getBoundingClientRect();
+      const pane = document.querySelector('#preview').getBoundingClientRect();
+      return app.width < before - 200 && Math.abs(app.right - pane.left) < 2;
+    }, appBefore.width);
     await here.locator('.preview-doc a[href="page.html"]').click();
     await until(async () => await title() === 'Probe page', 'the page, in the same tab');
     assert.equal(await tabs(), 1, 'A link inside a tab navigates that tab');

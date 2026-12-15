@@ -1,0 +1,69 @@
+name: Desk dependency checks
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - desktop/package.json
+      - desktop/package-lock.json
+      - desktop/tests/preview.cjs
+      - desktop/tests/smoke.cjs
+      - desktop/tests/updates.test.mjs
+      - .github/workflows/desk-checks.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packaged:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel]
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm ls electron minimatch tar @electron-internal/extract-zip
+      - run: npm test
+      - name: Build installer and verify update metadata
+        if: runner.os == 'Windows'
+        run: |
+          npm run release
+          node -p "'DESK_EXECUTABLE=' + require('node:path').resolve('dist/win-unpacked/AutoSwarm Desk.exe')" >> "$GITHUB_ENV"
+      - name: Build native Mac disk image and ZIP
+        if: runner.os == 'macOS'
+        run: |
+          arch=$(node -p 'process.arch')
+          version=$(node -p "require('./package.json').version")
+          npm run dist:mac -- "$arch"
+          test -s "dist/AutoSwarm-Desk-mac-$arch.dmg"
+          test -s "dist/AutoSwarm-Desk-$version-mac-$arch.zip"
+          executable=$(find "$PWD/dist" -path '*/AutoSwarm Desk.app/Contents/MacOS/AutoSwarm Desk' -type f)
+          echo "DESK_EXECUTABLE=$executable" >> "$GITHUB_ENV"
+      - name: Test the packaged application and embedded previews
+        env:
+          AUTOSWARM_DESK_PYTHON: ${{ steps.python.outputs.python-path }}
+          AUTOSWARM_DESK_UPDATES: 'off'
+          PYTHONUTF8: '1'
+        run: |
+          test -f "$DESK_EXECUTABLE"
+          npm run test:ui
+          npm run test:preview

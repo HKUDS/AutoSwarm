@@ -18,7 +18,7 @@ Desk 只是 AutoSwarm CLI 的一个使用方。不装 Desk，AutoSwarm 照样以
 
 **免安装**：每个版本也提供 `AutoSwarm-Desk-<版本>-win-x64.zip`，解压后运行 `AutoSwarm Desk.exe`。这种方式不会自动更新，有新版本时侧栏会给出下载链接。
 
-**从源码运行**（Node.js 20+、Python 3.10+）：
+**从源码运行**（Node.js 22.12.0+、Python 3.10+）：
 
 ```powershell
 cd desktop
