@@ -46,12 +46,12 @@ class SkillStatusTests(unittest.TestCase):
 
     def test_missing_ready_shared_and_broken(self):
         self.assertEqual({h: v["state"] for h, v in skills.status(self.records)["hosts"].items()},
-                         {host: "missing" for host in ("claude-code", "codex", "cursor", "opencode", "copilot", "muse", "codebuddy", "hermes", "nanobot", "dsh", "grok", "kimi", "jiuwen")})
+                         {host: "missing" for host in ("claude-code", "codex", "cursor", "opencode", "copilot", "muse", "codebuddy", "hermes", "nanobot", "dsh", "grok", "kimi", "antigravity", "jiuwen")})
         install(self.records, "codex", discover_agents=False)
         value = skills.status(self.records, verify=True)["hosts"]
         self.assertEqual(value["codex"], {"path": str(self.user / ".agents/skills/autoswarm"), "home": str(self.records.home), "state": "ready"})
-        # Cursor, Copilot, Grok, Kimi, DSH and Muse read ~/.agents/skills too, so the Codex copy serves them.
-        for host in ("cursor", "copilot", "grok", "kimi", "dsh", "muse"):
+        # These hosts read ~/.agents/skills too, so the Codex copy serves them.
+        for host in ("cursor", "copilot", "grok", "kimi", "dsh", "muse", "antigravity"):
             self.assertEqual(value[host]["path"], str(self.user / ".agents/skills/autoswarm"), host)
         self.assertEqual({h: value[h]["state"] for h in ("claude-code", "opencode", "codebuddy", "hermes", "nanobot")},
                          dict.fromkeys(("claude-code", "opencode", "codebuddy", "hermes", "nanobot"), "missing"))
@@ -65,11 +65,18 @@ class SkillStatusTests(unittest.TestCase):
             skills.status(self.records, ["not-an-agent"])
         self.assertIn("kimi", skills.status(self.records, ["kimi-code"])["hosts"], "aliases name the agent")
 
+    def test_antigravity_prefers_its_own_skill_over_shared_copies(self):
+        for folder in (".agents", ".gemini/config", ".gemini", ".gemini/antigravity-cli"):
+            destination = self.user / folder / "skills" / "autoswarm"
+            install(self.records, "antigravity", skill_dir=str(destination), discover_agents=False)
+            self.assertEqual(Path(skills.host_status("antigravity")["path"]), destination)
+
     def test_each_agent_installs_where_it_reads_skills(self):
         local = Path(self.temp.name) / "local app data"
         with patch.dict(os.environ, {"LOCALAPPDATA": str(local)}):
             expected = {"opencode": self.user / ".config/opencode/skills/autoswarm", "codebuddy": self.user / ".codebuddy/skills/autoswarm",
                         "grok": self.user / ".grok/skills/autoswarm", "kimi": self.user / ".kimi-code/skills/autoswarm",
+                        "antigravity": self.user / ".gemini/antigravity-cli/skills/autoswarm",
                         "hermes": (local / "hermes" if os.name == "nt" else self.user / ".hermes") / "skills/autoswarm"}
             for host, path in expected.items():
                 self.assertEqual(skills.destination(host), path, host)

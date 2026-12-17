@@ -16,7 +16,7 @@ from .records import SwarmError
 # Claude Code reads input written during a turn at its next tool boundary; with
 # none left it runs that input as a follow-up turn right after the result.
 CLAUDE_FOLLOWUP_GRACE = 3.0
-from .providers import ACP_PROVIDERS
+from .providers import ACP_PROVIDERS, ANTIGRAVITY_LOGIN
 
 
 @dataclass
@@ -139,6 +139,8 @@ class Native:
                                  "editor extension, or a Codex still running from an earlier turn). Close it there, then send "
                                  "the message again. Codex: " + json.dumps(error, ensure_ascii=False))
             code = "native_auth_required" if error.get("code") == -32000 and ("auth" in error.get("message", "").lower() or (error.get("data") or {}).get("category") == "auth") else "native_rpc_error"
+            if code == "native_auth_required" and self.task["provider"] == "antigravity":
+                raise SwarmError(code, ANTIGRAVITY_LOGIN)
             raise SwarmError(code, json.dumps(error, ensure_ascii=False))
         callback(event.get("result", {}))
 

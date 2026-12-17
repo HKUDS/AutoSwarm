@@ -26,12 +26,13 @@ MODES = {
     "dsh": ["read-only", "workspace-write", "danger-full-access"],
     "grok": ["always-approve"],
     "opencode": ["ask", "allow"],
+    "antigravity": ["plan", "default", "accept-edits", "auto"],
     "jiuwen": ["full-access"],
 }
 # "Auto or above": the agent's own automatic reviewer, or the mode that stops asking when it has none.
 AUTO = {"claude-code": "auto", "codex": "approve-for-me", "cursor": "run-everything", "codebuddy": "auto",
         "kimi": "auto", "copilot": "allow-all", "hermes": "yolo", "dsh": "danger-full-access",
-        "grok": "always-approve", "opencode": "allow", "jiuwen": "full-access"}
+        "grok": "always-approve", "opencode": "allow", "antigravity": "auto", "jiuwen": "full-access"}
 CODEX = {
     "read-only": {"sandbox": "read-only", "approvalPolicy": "on-request", "approvalsReviewer": "user"},
     "ask": {"sandbox": "workspace-write", "approvalPolicy": "on-request", "approvalsReviewer": "user"},
@@ -46,6 +47,7 @@ FLAGS = {
     "codebuddy": {"--permission-mode", "-y", "--dangerously-skip-permissions"},
     "copilot": {"--allow-all", "--allow-all-tools", "--allow-all-paths", "--allow-all-urls", "--yolo"},
     "grok": {"--always-approve"},
+    "antigravity": {"--mode"},
     "jiuwen": {"--permission"},
 }
 
@@ -97,7 +99,7 @@ def launch(task: dict) -> tuple[list[str], dict, dict]:
     if provider == "cursor":
         # Cursor's --auto-review is not applied to its ACP server (it stays on its allowlist), so Desk offers no Auto-review.
         return (["--force"] if mode == "run-everything" else []), {"mode": "plan" if mode == "plan" else "agent"}, {}
-    if provider == "kimi":
+    if provider in {"kimi", "antigravity"}:
         return [], {"mode": mode}, {}
     if provider == "copilot":
         return (["--allow-all"] if mode == "allow-all" else []), {"mode": "plan" if mode == "plan" else "agent"}, {}

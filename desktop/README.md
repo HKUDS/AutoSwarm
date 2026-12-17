@@ -32,7 +32,7 @@ From source, Desk tries `AUTOSWARM_DESK_PYTHON`, `python`, `py -3` and uv's Pyth
 ## Features
 
 - **Private assistant**: change its agent at any time. Each agent has its own assistant conversation, which continues when you switch back; an agent you switch to is given the titles and session IDs of the earlier conversations and reads their latest exchanges when needed.
-- **New conversations**: choose the main agent, the working directory, the model and reasoning effort (lists the agents report themselves: the menu shows the last list at once and reads it again in the background; it can also be refreshed), the permission level (Follow, the agent's own settings, by default, or one of its own modes, named as the agent names them; set for every agent with permission switches: Claude Code, Codex, Cursor, CodeBuddy, Kimi, Copilot, Hermes, DSH, Grok, OpenCode) and the AutoSwarm switch (an agent gets the Skill installed the first time it is chosen).
+- **New conversations**: choose the main agent, the working directory, the model and reasoning effort (lists the agents report themselves: the menu shows the last list at once and reads it again in the background; it can also be refreshed), the permission level (Follow, the agent's own settings, by default, or one of its own modes, named as the agent names them; set for every agent with permission switches: Claude Code, Codex, Cursor, CodeBuddy, Kimi, Copilot, Hermes, DSH, Grok, OpenCode, Antigravity CLI) and the AutoSwarm switch (an agent gets the Skill installed the first time it is chosen).
 - **Images and files**: paste, drop or attach them in any message box. They are saved with the records; agents that accept images see them directly, the others are told where they are saved. A main agent hands one to a worker by naming its path.
 - **Conversations and workers**: the sidebar lists main conversations; workers appear in their conversation's worker panel. While an agent runs, its text is shown and tool calls fold into one row; when it finishes, only the final reply stays. Links in replies (web pages, Markdown, HTML, PDF, files) open in tabs in the side panel.
 - **Approvals and questions**: cards show the command to run or the file to change. A worker's requests go first to the agent that started it, which asks you when unsure; Desk never approves for you.
@@ -43,7 +43,7 @@ From source, Desk tries `AUTOSWARM_DESK_PYTHON`, `python`, `py -3` and uv's Pyth
 
 ## Supported agents
 
-Claude Code, Codex, Cursor, OpenCode, Copilot CLI, Muse, CodeBuddy, Hermes, Nanobot, DeepSeek Harness, Grok Build, Kimi Code, JiuwenSwarm.
+Claude Code, Codex, Cursor, OpenCode, Copilot CLI, Muse, CodeBuddy, Hermes, Nanobot, DeepSeek Harness, Grok Build, Kimi Code, Antigravity CLI, JiuwenSwarm.
 
 - Model lists are asked of each agent, without a model call: an official login lists that account's models, an agent configured with your own API lists the configured models. Muse has no list; type the model instead.
 - Agents slow to list their models the first time (CodeBuddy takes about a minute) are cached afterwards.

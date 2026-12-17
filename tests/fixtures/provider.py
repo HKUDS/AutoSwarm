@@ -76,7 +76,7 @@ def finished(prompt):
     if provider == "codex":
         emit({"method": "item/completed", "params": {"threadId": session, "item": {"type": "agentMessage", "text": text}}})
         emit({"method": "turn/completed", "params": {"threadId": session, "turn": {"id": "native-turn", "status": "failed" if prompt == "fail" else "completed"}}})
-    elif provider in {"cursor", "copilot", "codebuddy", "hermes", "nanobot", "dsh", "grok", "kimi", "jiuwen"}:
+    elif provider in {"cursor", "copilot", "codebuddy", "hermes", "nanobot", "dsh", "grok", "kimi", "antigravity", "jiuwen"}:
         if prompt == "with-tools":
             emit({"method": "session/update", "params": {"sessionId": session, "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "INTERIM COMMENTARY"}}}})
             emit({"method": "session/update", "params": {"sessionId": session, "update": {"sessionUpdate": "tool_call", "toolCallId": "tool-1", "title": "fixture tool"}}})
@@ -208,7 +208,7 @@ if provider == "opencode":
     server.daemon_threads = True
     print("Native service ready (changed banner)", file=sys.stderr, flush=True)
     server.serve_forever()
-elif provider in {"cursor", "copilot", "codebuddy", "muse", "hermes", "nanobot", "dsh", "grok", "kimi", "jiuwen"}:
+elif provider in {"cursor", "copilot", "codebuddy", "muse", "hermes", "nanobot", "dsh", "grok", "kimi", "antigravity", "jiuwen"}:
     marker = None
     prompt_id = None
     unsupported_replied = False
@@ -221,7 +221,7 @@ elif provider in {"cursor", "copilot", "codebuddy", "muse", "hermes", "nanobot",
             if "unknown-interaction" in args:
                 emit({"id": "unsupported", "method": "future/interaction", "params": {}})
             result = {"schema": {"version": 2 if "bad-protocol" in args else 1}} if provider == "muse" else {"protocolVersion": 2 if "bad-protocol" in args else 1, "agentCapabilities": ({"sessionCapabilities": {"resume": {}}} if provider == "dsh" and "no-resume" not in args else {"loadSession": "no-resume" not in args})}
-            if provider in {"kimi", "copilot", "cursor", "codebuddy", "hermes", "grok"}:
+            if provider in {"kimi", "copilot", "cursor", "codebuddy", "hermes", "grok", "antigravity"}:
                 result["agentCapabilities"]["promptCapabilities"] = {"image": True}  # As they advertise; DSH does not.
             emit({"id": value["id"], "result": result})
         elif method in {"session/start", "session/resume", "session/new", "session/load"}:
@@ -236,6 +236,7 @@ elif provider in {"cursor", "copilot", "codebuddy", "muse", "hermes", "nanobot",
                 result.update({"models": {"currentModelId": "native-model", "availableModels": [{"modelId": "native-model", "name": "Native Model"}]}, "configOptions": [{"id": "model", "category": "model", "options": [{"value": "native-model"}]}, {"id": "reasoning" if provider == "cursor" else "thought_level", "category": "thought_level", "options": [{"name": "Native choices", "options": [{"value": "deep-native"}, {"value": "light-native"}]}]}]})
             # Session modes as the real agents name them (Copilot by URL).
             native_modes = {"cursor": ["agent", "plan", "ask"], "kimi": ["default", "plan", "auto", "yolo"], "hermes": ["default", "accept_edits", "dont_ask"],
+                            "antigravity": ["plan", "default", "accept-edits", "auto"],
                             "copilot": ["https://agentclientprotocol.com/protocol/session-modes#" + name for name in ("agent", "plan", "autopilot")]}.get(provider)
             if native_modes and "no-modes" not in args:  # An update that dropped its modes
                 result["modes"] = {"currentModeId": native_modes[0], "availableModes": [{"id": name, "name": name} for name in native_modes]}

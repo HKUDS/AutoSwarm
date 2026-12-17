@@ -62,13 +62,14 @@ Give AutoSwarm a task once. It unifies all your agents into one coordinated team
 
 ## 📰 News
 
+- **2026-12-17** 🤖 **[Antigravity CLI](https://github.com/HKUDS/AutoSwarm/pull/92)** — Our 14th agent is available from source. Sign in with `agy` to delegate tasks to Antigravity and follow up in the same session.
 - **2026-12-14** 🛡️ **Desk security update (unreleased)** — Upgraded Electron to 45.7.0 and patched [dependencies flagged in #91](https://github.com/HKUDS/AutoSwarm/issues/91). The Send button now stays visible in narrow Mac windows.
 - **2026-12-09** 🛠️ **Skill startup fix** — The [launcher command](https://github.com/HKUDS/AutoSwarm/commit/a341d06d782c8c73dacca9078b0e9e3c825747bb) now quotes paths with spaces so agents can run it as written.
-- **2026-11-26** 🤖 **[Desk 0.1.2](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.2)** — Run WorkSwarm as one agent or a team. Turns no longer get stuck on “Stopping”, and the assistant remembers your scroll position.
 
 <details>
 <summary>Earlier news</summary>
 
+- **2026-11-26** 🤖 **[Desk 0.1.2](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.2)** — Run WorkSwarm as one agent or a team. Turns no longer get stuck on “Stopping”, and the assistant remembers your scroll position.
 - **2026-11-20** 🔎 **[Desk 0.1.1](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.1)** — Desk reads tool calls, replies and token usage directly from more agents’ session records.
 - **2026-11-08** 🍎 **[Desk for macOS](desktop/README.md)** — Download Desk for [Apple silicon](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-arm64.dmg) or [Intel](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-x64.dmg) with Python included.
 - **2026-11-06** 🖥️ **[Desk for Windows](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.0)** — Manage conversations and approvals in one window. The [installer](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-Setup.exe) includes Python and automatic updates.
@@ -101,6 +102,7 @@ Give AutoSwarm a task once. It unifies all your agents into one coordinated team
   </tr>
   <tr>
     <td align="center" width="25%"><p><img src="docs/assets/agents/jiuwen.svg" width="48" height="48" alt=""><br><strong>WorkSwarm</strong></p></td>
+    <td align="center" width="25%"><p><img src="docs/assets/agents/antigravity.svg" width="48" height="48" alt=""><br><strong>Antigravity CLI</strong></p></td>
   </tr>
 </table>
 
@@ -185,7 +187,7 @@ If you find this work helpful to your research, please kindly consider citing ou
    autoswarm setup --host codex
    ```
 
-   Other host IDs: `claude-code`, `opencode`, `cursor`, `copilot`, `muse`, `codebuddy`, `hermes`, `nanobot`, `dsh`, `grok`, `kimi`. Without uv, use a dedicated Python 3.10+ environment and `python -m pip install .`; keep its interpreter available. Do not reuse the archived v1 environment.
+   Other host IDs: `claude-code`, `opencode`, `cursor`, `copilot`, `muse`, `codebuddy`, `hermes`, `nanobot`, `dsh`, `grok`, `kimi`, `jiuwen`, `antigravity`. Without uv, use a dedicated Python 3.10+ environment and `python -m pip install .`; keep its interpreter available. Do not reuse the archived v1 environment.
 3. Read the installed `SKILL.md` at the path returned by setup. It contains the launcher argv and usage instructions. Use that exact launcher when the App cannot find `autoswarm`. Run `agents` in the actual host environment; if needed, merge an existing CLI's absolute argv into `providers.<provider>.command` in the reported AutoSwarm home/config.json, using a stable entry (the installer's shim or fixed binary), never a version-specific folder that the agent's own updates delete. Preserve unrelated settings.
 4. Verify requested providers in the actual project, replacing the example provider and directory as appropriate:
 

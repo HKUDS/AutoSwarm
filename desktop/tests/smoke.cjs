@@ -86,9 +86,16 @@ function write(relative, value) {
     await page.locator('.conversation-scroll').evaluate(el=>{el.scrollTop=1;el.dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:-100}));el.dispatchEvent(new Event('scroll'));});
     await page.waitForFunction(()=>document.querySelector('.process-label strong')?.textContent === '读取测试文件 1');
     assert.equal(await page.locator('.process-entry').count(),80);
-    await page.waitForTimeout(150); // Allow the scroll-anchor guard to release.
-    await page.locator('.conversation-scroll').evaluate(el=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:100}));});
-    await page.waitForFunction(()=>document.querySelector('.process-label strong')?.textContent === '读取测试文件 81');
+    // A resize or refresh can replace the pane while the scroll anchor settles.
+    await page.waitForFunction(() => {
+      if (document.querySelector('.process-label strong')?.textContent === '读取测试文件 81') return true;
+      const pane = document.querySelector('.conversation-scroll');
+      if (pane) {
+        pane.scrollTop = pane.scrollHeight;
+        pane.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }));
+      }
+      return false;
+    }, null, { polling: 150 });
     assert.equal(await page.locator('.process-entry').count(),80);
     const questionId='approval_'+'d'.repeat(32);
     write(`calls/call_aa/approvals/${questionId}/request.json`,{kind:'interaction_required',user_required:true,response_format:'claude-question',native_request:{input:{questions:[{question:'如何处理？'}]}}});
@@ -118,6 +125,19 @@ function write(relative, value) {
     await page.waitForFunction(() => document.querySelector('.process-stream')?.textContent.includes('读取测试文件'));
     assert.match(await page.locator('.markdown').innerText(), /连接测试通过/);
     assert.equal(fs.existsSync(path.join(home, 'calls/call_aa/received.json')), false);
+
+    // An Antigravity login failure followed by a retry with an unavailable mode.
+    const agy = { agent_id: 'call_bb', provider: 'antigravity', workspace: root, controller_id: controller };
+    write('agents/call_bb/agent.json', { agent_id: agy.agent_id, call_id: 'call_cc', owner_id: controller });
+    write('calls/call_bb/task.json', { ...agy, call_id: 'call_bb', prompt: 'Review', created_at: '2026-11-01T10:00:00Z' });
+    write('calls/call_bb/result.json', { outcome: 'failed', error_code: 'native_auth_required', error: 'Authentication required' });
+    write('calls/call_cc/task.json', { ...agy, call_id: 'call_cc', prompt: 'Retry', created_at: '2026-11-01T10:01:00Z' });
+    write('calls/call_cc/handle.json', { permission_unavailable: 'auto' });
+    write('calls/call_cc/result.json', { outcome: 'completed', content: 'Review complete' });
+    await page.locator('aside [data-session="call_bb"]').click();
+    await page.locator('#turn-call_cc .turn-reply').waitFor();
+    assert.match(await page.locator('#turn-call_bb .error-text').innerText(), /运行 agy/);
+    assert.match(await page.locator('#turn-call_cc [role="status"]').innerText(), /Antigravity CLI.*auto/);
     assert.deepEqual(failures, []);
     console.log('PASS: demo, nested workers, overview, completion, notices, responsive layout, real watch, approvals, sanitized Markdown, restart.');
   } finally {

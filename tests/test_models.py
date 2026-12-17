@@ -169,6 +169,13 @@ class ModelCatalogTests(unittest.TestCase):
             models.catalog(failing, "kimi")
         self.assertEqual(raised.exception.code, "native_auth_required")
 
+    def test_antigravity_catalog_points_to_native_login(self):
+        config = {"providers": {"antigravity": {"command": [sys.executable, str(FIXTURE), "antigravity", "auth-required"]}}}
+        with self.assertRaises(models.SwarmError) as raised:
+            models.catalog(config, "agy")
+        self.assertEqual(raised.exception.code, "native_auth_required")
+        self.assertIn("Run `agy`", str(raised.exception))
+
     def test_agents_without_a_catalog_get_free_text(self):
         self.assertEqual(models.catalog({}, "muse")["source"], "none")
 

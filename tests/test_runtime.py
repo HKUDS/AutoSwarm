@@ -184,6 +184,8 @@ class RuntimeTests(unittest.TestCase):
                     self.assertEqual(result["outcome"], "failed")
                     self.assertEqual(result["error_code"], code)
                     self.assertIn(result["diagnostics"]["phase"], {"handshake", "session"})
+                    if provider == "antigravity" and code == "native_auth_required":
+                        self.assertIn("Run `agy`", result["error"])
 
     def test_acp_resume_checks_capability_before_loading(self):
         call_id = self.start("cursor", provider_args=["no-resume"])

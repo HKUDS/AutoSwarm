@@ -47,6 +47,8 @@ class ModeTests(unittest.TestCase):
         self.assertEqual(launch("cursor", "run-everything"), (["--force"], {"mode": "agent"}, {}))
         self.assertEqual(launch("cursor", "allowlist"), ([], {"mode": "agent"}, {}))
         self.assertEqual(launch("kimi", "auto"), ([], {"mode": "auto"}, {}))
+        self.assertEqual(launch("antigravity", "auto"), ([], {"mode": "auto"}, {}))
+        self.assertEqual(launch("antigravity", "plan"), ([], {"mode": "plan"}, {}))
         self.assertEqual(launch("copilot", "allow-all"), (["--allow-all"], {"mode": "agent"}, {}))
         self.assertEqual(launch("copilot", "plan"), ([], {"mode": "plan"}, {}))
         self.assertEqual(launch("hermes", "yolo"), ([], {"mode": "dont_ask"}, {"HERMES_YOLO_MODE": "1"}))
@@ -81,7 +83,7 @@ class DeskPermissionTests(unittest.TestCase):
         self.records = Records(self.root / "records")
         write_json(self.records.home / "config.json", {"providers": {
             provider: {"command": [sys.executable, str(FIXTURE), provider, "--selection-trace=" + str(self.trace)]}
-            for provider in ["claude-code", "codex", "cursor", "opencode", "kimi", "copilot", "hermes", "dsh", "codebuddy", "grok"]}})
+            for provider in ["claude-code", "codex", "cursor", "opencode", "kimi", "copilot", "hermes", "dsh", "codebuddy", "grok", "antigravity"]}})
         self.patches = [patch.dict(os.environ, dict(CLEAN, PYTHONPATH=str(ROOT / "src")), clear=True)]
         for value in self.patches:
             value.start()
@@ -157,6 +159,11 @@ class DeskPermissionTests(unittest.TestCase):
         started = lambda trace: next(value for value in trace if "argv" in value)
         task, trace = run("kimi", "auto")
         self.assertEqual(modes(trace), ["auto"])
+        for mode in ("auto", "accept-edits", "default", "plan"):
+            task, trace = run("antigravity", mode)
+            # The fixture starts in Plan, so that choice already applies.
+            self.assertEqual(modes(trace), [] if mode == "plan" else [mode])
+            self.assertIn("session/prompt", [event.get("method") for event in trace])
         task, trace = run("copilot", "plan")
         self.assertEqual(modes(trace), ["https://agentclientprotocol.com/protocol/session-modes#plan"], "Copilot names its modes by URL")
         task, trace = run("copilot", "allow-all")

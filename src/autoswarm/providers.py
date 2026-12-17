@@ -18,17 +18,19 @@ ALIASES = {
     "hermes-agent": "hermes", "nanobot-ai": "nanobot", "deepseek-harness": "dsh",
     "grok-build": "grok", "grok_build": "grok",
     "kimi-code": "kimi", "kimi-cli": "kimi",
+    "agy": "antigravity", "antigravity-cli": "antigravity",
     "jiuwenswarm": "jiuwen", "jiuwen-swarm": "jiuwen", "workswarm": "jiuwen", "openjiuwen": "jiuwen",
 }
 BINARIES = {
     "codex": "codex", "claude-code": "claude", "opencode": "opencode",
     "cursor": "cursor-agent", "copilot": "copilot", "muse": "muse", "codebuddy": "codebuddy",
     "hermes": "hermes", "nanobot": "nanobot", "dsh": "dsh", "grok": "grok", "kimi": "kimi",
-    "jiuwen": "jiuwenswarm-process",
+    "antigravity": "agy", "jiuwen": "jiuwenswarm-process",
 }
 # JiuwenSwarm and Nanobot are reached through AutoSwarm's own ACP bridge on their Python.
-ACP_PROVIDERS = {"cursor", "copilot", "codebuddy", "hermes", "nanobot", "dsh", "grok", "kimi", "jiuwen"}
+ACP_PROVIDERS = {"cursor", "copilot", "codebuddy", "hermes", "nanobot", "dsh", "grok", "kimi", "antigravity", "jiuwen"}
 OWNED_SERVERS = ACP_PROVIDERS | {"opencode", "muse"}
+ANTIGRAVITY_LOGIN = "Antigravity CLI requires sign-in. Run `agy` in a terminal, sign in, then retry."
 
 
 def canonical(name: str) -> str:
@@ -50,6 +52,8 @@ def installed(binary: str) -> list[str] | None:
         local = Path(os.environ.get("LOCALAPPDATA") or home / "AppData/Local")
         roaming = Path(os.environ.get("APPDATA") or home / "AppData/Roaming")
         folders = [local / "hermes/bin", home / ".grok/bin", local / "Programs/muse", home / ".local/bin", roaming / "npm"]
+        if binary == "agy":
+            folders.insert(0, local / "agy/bin")
         names = [binary + suffix for suffix in (".exe", ".cmd", ".bat")]
     else:
         folders = [home / ".local/bin", home / ".grok/bin", home / ".hermes/bin", home / ".npm-global/bin"]
@@ -241,7 +245,7 @@ def invocation(task: dict, config: dict) -> list[str]:
             raise SwarmError("unsupported_effort", "JiuwenSwarm has no reasoning-effort choice; omit --effort")
         from .jiuwen import bridge_command
         return [*bridge_command(command, config), *native_args, *(["--model", options["model"]] if options.get("model") else [])]
-    elif name in {"hermes", "kimi"}:
+    elif name in {"hermes", "kimi", "antigravity"}:
         return [*command, "acp", *native_args]
     elif name == "dsh":
         return [*command, "--profile", "acp", *native_args]

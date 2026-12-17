@@ -28,7 +28,7 @@ import time
 from pathlib import Path
 
 from . import __version__, platform
-from .providers import ACP_PROVIDERS, canonical, command_for
+from .providers import ACP_PROVIDERS, ANTIGRAVITY_LOGIN, canonical, command_for
 from .records import SwarmError
 
 TIMEOUT = 40
@@ -411,7 +411,12 @@ def catalog(config, provider) -> dict:
         from .jiuwen import models
         value = models(config)
     elif provider in ACP_PROVIDERS or provider == "opencode":
-        value = _acp(provider, config)
+        try:
+            value = _acp(provider, config)
+        except SwarmError as exc:
+            if provider == "antigravity" and exc.code == "native_auth_required":
+                raise SwarmError(exc.code, ANTIGRAVITY_LOGIN) from exc
+            raise
     else:
         value = None
     if value is None:
