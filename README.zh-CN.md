@@ -101,6 +101,17 @@ https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
 
 <p align="center"><img src="docs/assets/desk/desk-zh.png" width="880" alt="AutoSwarm Desk 应用界面"></p>
 
+## 🎬 AutoSwarm 60 秒启动影片
+
+<div align="center">
+
+<!-- autoswarm-readme-launch-film:dc346a56953bd4312bce7a7a43e33100bcf9ce0e8e1797a74917211217b78eb1 -->
+https://github.com/user-attachments/assets/09e48e6b-dda2-4b1e-ac7f-d834a1ad856d
+https://github.com/user-attachments/assets/4f6ee896-5f25-4c49-bce2-d5351f78521d
+https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
+
+</div>
+
 ## 后续计划
 
 - 接入更多 agent 产品及原生能力。
