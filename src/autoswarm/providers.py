@@ -30,7 +30,7 @@ BINARIES = {
 # JiuwenSwarm and Nanobot are reached through AutoSwarm's own ACP bridge on their Python.
 ACP_PROVIDERS = {"cursor", "copilot", "codebuddy", "hermes", "nanobot", "dsh", "grok", "kimi", "antigravity", "jiuwen"}
 OWNED_SERVERS = ACP_PROVIDERS | {"opencode", "muse"}
-ANTIGRAVITY_LOGIN = "Antigravity CLI requires sign-in. Run `agy` in a terminal, sign in, then retry."
+ANTIGRAVITY_LOGIN = "Antigravity requires sign-in. Run `agy` in a terminal, sign in, then retry."
 
 
 def canonical(name: str) -> str:

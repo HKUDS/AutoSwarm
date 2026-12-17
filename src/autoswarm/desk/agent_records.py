@@ -33,7 +33,7 @@ from .native_calls import Missing, _add, _database, _epoch, _jsonl, _located, _r
 
 NAMES = {"codebuddy": "CodeBuddy", "copilot": "Copilot", "kimi": "Kimi Code", "grok": "Grok Build", "opencode": "OpenCode",
          "hermes": "Hermes", "dsh": "DeepSeek Harness", "nanobot": "Nanobot", "muse": "Muse", "jiuwen": "JiuwenSwarm",
-         "antigravity": "Antigravity CLI"}
+         "antigravity": "Antigravity"}
 
 
 def readable(provider, transport=None):

@@ -137,7 +137,7 @@ function write(relative, value) {
     await page.locator('aside [data-session="call_bb"]').click();
     await page.locator('#turn-call_cc .turn-reply').waitFor();
     assert.match(await page.locator('#turn-call_bb .error-text').innerText(), /运行 agy/);
-    assert.match(await page.locator('#turn-call_cc [role="status"]').innerText(), /Antigravity CLI.*auto/);
+    assert.match(await page.locator('#turn-call_cc [role="status"]').innerText(), /Antigravity.*auto/);
     assert.deepEqual(failures, []);
     console.log('PASS: demo, nested workers, overview, completion, notices, responsive layout, real watch, approvals, sanitized Markdown, restart.');
   } finally {

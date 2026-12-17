@@ -62,7 +62,7 @@ Give AutoSwarm a task once. It unifies all your agents into one coordinated team
 
 ## 📰 News
 
-- **2026-12-17** 🤖 **[Antigravity CLI](https://github.com/HKUDS/AutoSwarm/pull/92)** — Our 14th agent is available from source. Sign in with `agy` to delegate tasks to Antigravity and follow up in the same session.
+- **2026-12-17** 🤖 **[Antigravity](https://github.com/HKUDS/AutoSwarm/pull/92)** — Our 14th agent is available from source. Sign in with `agy` to delegate tasks to Antigravity and follow up in the same session.
 - **2026-12-14** 🛡️ **Desk security update (unreleased)** — Upgraded Electron to 45.7.0 and patched [dependencies flagged in #91](https://github.com/HKUDS/AutoSwarm/issues/91). The Send button now stays visible in narrow Mac windows.
 - **2026-12-09** 🛠️ **Skill startup fix** — The [launcher command](https://github.com/HKUDS/AutoSwarm/commit/a341d06d782c8c73dacca9078b0e9e3c825747bb) now quotes paths with spaces so agents can run it as written.
 
@@ -102,7 +102,7 @@ Give AutoSwarm a task once. It unifies all your agents into one coordinated team
   </tr>
   <tr>
     <td align="center" width="25%"><p><img src="docs/assets/agents/jiuwen.svg" width="48" height="48" alt=""><br><strong>WorkSwarm</strong></p></td>
-    <td align="center" width="25%"><p><img src="docs/assets/agents/antigravity.svg" width="48" height="48" alt=""><br><strong>Antigravity CLI</strong></p></td>
+    <td align="center" width="25%"><p><img src="docs/assets/agents/antigravity.svg" width="48" height="48" alt=""><br><strong>Antigravity</strong></p></td>
   </tr>
 </table>
 

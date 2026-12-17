@@ -53,7 +53,7 @@ https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
 
 ## 📰 最新动态
 
-- **2026-12-17** 🤖 **[Antigravity CLI](https://github.com/HKUDS/AutoSwarm/pull/92)** — 源码版支持第 14 个 agent。登录 `agy` 后，即可把任务交给 Antigravity，后续还能在同一会话中继续。
+- **2026-12-17** 🤖 **[Antigravity](https://github.com/HKUDS/AutoSwarm/pull/92)** — 源码版支持第 14 个 agent。登录 `agy` 后，即可把任务交给 Antigravity，后续还能在同一会话中继续。
 - **2026-12-14** 🛡️ **Desk 安全更新（尚未发布）** — Electron 升级至 45.7.0，修复了 [#91](https://github.com/HKUDS/AutoSwarm/issues/91) 中的依赖安全问题。Mac 窗口缩窄时，发送按钮也能完整显示。
 - **2026-12-09** 🛠️ **Skill 启动修复** — [启动命令](https://github.com/HKUDS/AutoSwarm/commit/a341d06d782c8c73dacca9078b0e9e3c825747bb)会自动为含空格的路径加上引号，agent 可以直接执行。
 
@@ -91,7 +91,7 @@ https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
   </tr>
   <tr>
     <td align="center" width="25%"><p><img src="docs/assets/agents/jiuwen.svg" width="48" height="48" alt=""><br><strong>WorkSwarm</strong></p></td>
-    <td align="center" width="25%"><p><img src="docs/assets/agents/antigravity.svg" width="48" height="48" alt=""><br><strong>Antigravity CLI</strong></p></td>
+    <td align="center" width="25%"><p><img src="docs/assets/agents/antigravity.svg" width="48" height="48" alt=""><br><strong>Antigravity</strong></p></td>
   </tr>
 </table>
 

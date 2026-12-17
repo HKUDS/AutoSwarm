@@ -1,6 +1,6 @@
 # AutoSwarm v2 实现架构
 
-AutoSwarm 将一次委派变成原生 CLI 调用，将返回值送回发起它的主会话。主 agent 负责分工、选择 agent、管理工作区、判断结果及后续动作。主子角色属于当前调用；支持 Codex、Claude Code、OpenCode、Cursor、GitHub Copilot CLI、Meta Muse Code、CodeBuddy、Hermes、Nanobot、DSH、Grok Build、Kimi Code、Antigravity CLI 和 WorkSwarm。
+AutoSwarm 将一次委派变成原生 CLI 调用，将返回值送回发起它的主会话。主 agent 负责分工、选择 agent、管理工作区、判断结果及后续动作。主子角色属于当前调用；支持 Codex、Claude Code、OpenCode、Cursor、GitHub Copilot CLI、Meta Muse Code、CodeBuddy、Hermes、Nanobot、DSH、Grok Build、Kimi Code、Antigravity 和 WorkSwarm。
 
 AutoSwarm 有两种用法：**插件式**（一份 Skill 加 CLI，装进任意主 agent 后在原会话里使用）和 **AutoSwarm Desk**（Windows 桌面应用，`desktop/`）。Desk 只是同一 CLI 的另一个使用方，插件式不依赖它；两者的代码边界见「插件核心与 Desk」。英文版：[architecture.md](architecture.md)。
 
@@ -33,7 +33,7 @@ MCP 不作为当前依赖。CLI 已经给支持命令工具的宿主提供统一
 **由 Desk 开启、在核心里执行**的几处必须在启动 agent 或收发消息时生效，所以放在核心；不用 Desk 时它们都不起作用：
 
 - 权限级别（`permissions.py`）：只有调用带着 Desk 的权限表（`desk start/assistant --permissions`）时才换算成各家的原生参数；否则 `apply` 直接返回，agent 沿用自己的设置。每个 agent 的默认值「跟随设置」同样什么都不传；其他模式换算成启动参数、环境变量（DSH、Hermes YOLO、OpenCode）或 ACP 会话模式。
-- 过程记录另存（`capture.py`）：`events.capture` 默认关闭；Desk 设为 `auto`，只为读不了 agent 自己记录的调用保存（Antigravity CLI、OpenCode 1；Python 没有 3.14 的 zstd 时的 DeepSeek Harness）。
+- 过程记录另存（`capture.py`）：`events.capture` 默认关闭；Desk 设为 `auto`，只为读不了 agent 自己记录的调用保存（Antigravity、OpenCode 1；Python 没有 3.14 的 zstd 时的 DeepSeek Harness）。
 - 人工输入（消息种类 `user_message`）：只由 `desk message` 产生，按原会话续接。
 - 附件（`attachments.py`）：`desk start/message/assistant --attach` 把用户的图片和文件复制到 `<home>/attachments/<id>/`。任务或消息里写到这类路径时就带上该附件，主 agent 正是这样把附件交给子 agent。能收图片的 agent 用各自的原生方式收到图片（Claude Code 图片块、Codex `localImage`、OpenCode data URL 文件部分、声明 `promptCapabilities.image` 的 ACP agent 图片块）；每个 agent 都会得到保存路径，其他文件用自己的工具打开；Claude Code 通过 `--add-dir` 获得这些文件夹。不收图片的 agent 在调用上记录 `images_as_paths`。
 - ACP 会话模式（如 Cursor 的 Plan、Kimi 的 Auto、Copilot 的 Plan、Hermes 的 Accept Edits）：只由 Desk 的权限级别设置。
@@ -73,7 +73,7 @@ CLI 的 --background 仅控制工具是否立即返回，默认 return_mode=wait
 
 ## 原生批准交接
 
-Cursor、Copilot、CodeBuddy、Hermes、DSH、Grok Build、Kimi Code、Antigravity CLI、Nanobot 和 WorkSwarm 共用 stdio ACP 客户端（Nanobot 和 WorkSwarm 经 AutoSwarm 自带的桥接，运行在该 agent 自己的 Python 上；WorkSwarm 的桥接每一轮运行一次 `jiuwenswarm-process`，团队模式则经它服务的 Gateway）：initialize 协商，session/new 后发起 session/prompt；续接按原生能力选择 session/load 或 session/resume，以 prompt 响应的 stopReason 判断最终状态，旧历史回放不混入新结果。session/request_permission 复用同一个批准 Broker，按原生 optionId 回答。allow_always 可能持久化，不能冒充会话级授权；当前只转交一次性批准。Kimi 使用 `kimi acp`，保留原生 config.toml、权限、Skill 和 MCP；模型与思考选择使用原生 ACP 控件。原生 AskUserQuestion 按工具调用 ID 关联后走表单回复，允许授权范围内的主 agent 回答；未关联的表单及 URL 授权仍需用户回答。
+Cursor、Copilot、CodeBuddy、Hermes、DSH、Grok Build、Kimi Code、Antigravity、Nanobot 和 WorkSwarm 共用 stdio ACP 客户端（Nanobot 和 WorkSwarm 经 AutoSwarm 自带的桥接，运行在该 agent 自己的 Python 上；WorkSwarm 的桥接每一轮运行一次 `jiuwenswarm-process`，团队模式则经它服务的 Gateway）：initialize 协商，session/new 后发起 session/prompt；续接按原生能力选择 session/load 或 session/resume，以 prompt 响应的 stopReason 判断最终状态，旧历史回放不混入新结果。session/request_permission 复用同一个批准 Broker，按原生 optionId 回答。allow_always 可能持久化，不能冒充会话级授权；当前只转交一次性批准。Kimi 使用 `kimi acp`，保留原生 config.toml、权限、Skill 和 MCP；模型与思考选择使用原生 ACP 控件。原生 AskUserQuestion 按工具调用 ID 关联后走表单回复，允许授权范围内的主 agent 回答；未关联的表单及 URL 授权仍需用户回答。
 
 Nanobot 没有原生 ACP 入口，由其 CLI 所属 Python 运行本地 `nanobot_bridge.py`，把同一 ACP 通道映射到原生 SDK 的 run_streamed、sessions 和取消接口。独立原生 session key 避免 HTTP 服务共用会话；原生配置负责模型、记忆、Skill 和工具，项目目录通过原生 workspace_scope 元数据传入，不替换 agent 的记忆工作区。因 SDK 无原生交互式批准通道，AutoSwarm 在新建及续接会话时默认写入 access_mode: full，使用原生 Full Access；可通过 Nanobot provider 参数 --access-mode restricted 显式选择受限模式。访问模式保存在会话元数据中，模型/强度覆盖仅在进程内生效。桥接没有增加第三方依赖或修改原生全局配置；错误沿原有诊断交给主 agent。DSH 保留原生 ACP profile 及配置叠加方式；Grok 使用独占 agent 入口，取消不会把工作留给共享 leader。
 

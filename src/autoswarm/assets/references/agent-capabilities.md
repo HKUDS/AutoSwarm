@@ -18,7 +18,7 @@ Use the user's chosen agents/models first. Otherwise consider the actual tools, 
 
 ### antigravity
 
-- Antigravity CLI (`antigravity`, aliases `agy` and `antigravity-cli`) supplies coding tools, skills and MCP through `agy acp`. AutoSwarm starts that ACP server as its own child. It reuses the CLI's cached sign-in, settings and default model, and does not attach to an interactive `agy` terminal that is already open.
+- Antigravity (`antigravity`, aliases `agy` and `antigravity-cli`) supplies coding tools, skills and MCP through `agy acp`. AutoSwarm starts that ACP server as its own child. It reuses the CLI's cached sign-in, settings and default model, and does not attach to an interactive `agy` terminal that is already open.
 - Session modes advertised by current CLI builds are `plan`, `default`, `accept-edits` and `auto`. Omit `--model` and `--effort` to keep the CLI's own choice. This is separate from the official Gemini CLI.
 
 ### codex
