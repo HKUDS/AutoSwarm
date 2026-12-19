@@ -62,13 +62,14 @@ Give AutoSwarm a task once. It unifies all your agents into one coordinated team
 
 ## 📰 News
 
+- **2026-12-18** 💬 **[Resume past conversations](https://github.com/HKUDS/AutoSwarm/pull/99)** — The AutoSwarm Skill now guides agents to find conversations by project and title or ID, then resume them using native tools.
 - **2026-12-17** 🤖 **[Antigravity](https://github.com/HKUDS/AutoSwarm/pull/92)** — Our 14th agent is available from source. Sign in with `agy` to delegate tasks to Antigravity and follow up in the same session.
 - **2026-12-14** 🛡️ **Desk security update (unreleased)** — Upgraded Electron to 45.7.0 and patched [dependencies flagged in #91](https://github.com/HKUDS/AutoSwarm/issues/91). The Send button now stays visible in narrow Mac windows.
-- **2026-12-09** 🛠️ **Skill startup fix** — The [launcher command](https://github.com/HKUDS/AutoSwarm/commit/a341d06d782c8c73dacca9078b0e9e3c825747bb) now quotes paths with spaces so agents can run it as written.
 
 <details>
 <summary>Earlier news</summary>
 
+- **2026-12-09** 🛠️ **Skill startup fix** — The [launcher command](https://github.com/HKUDS/AutoSwarm/commit/a341d06d782c8c73dacca9078b0e9e3c825747bb) now quotes paths with spaces so agents can run it as written.
 - **2026-11-26** 🤖 **[Desk 0.1.2](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.2)** — Run WorkSwarm as one agent or a team. Turns no longer get stuck on “Stopping”, and the assistant remembers your scroll position.
 - **2026-11-20** 🔎 **[Desk 0.1.1](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.1)** — Desk reads tool calls, replies and token usage directly from more agents’ session records.
 - **2026-11-08** 🍎 **[Desk for macOS](desktop/README.md)** — Download Desk for [Apple silicon](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-arm64.dmg) or [Intel](https://github.com/HKUDS/AutoSwarm/releases/latest/download/AutoSwarm-Desk-mac-x64.dmg) with Python included.
