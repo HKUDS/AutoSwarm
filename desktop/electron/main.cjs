@@ -356,9 +356,9 @@ async function connect() {
   publish({ event: 'connecting', home: preferences.home });
   const source = app.isPackaged ? path.join(process.resourcesPath, 'python') : path.resolve(__dirname, '../../src');
   const args = ['-u', '-m', 'autoswarm.desk.watch', ...(preferences.home ? ['--home', preferences.home] : [])];
-  const base = { ...process.env, PYTHONPATH: source, PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1' };
-  // Read a chosen home only; inherited agent identity never participates.
-  for (const key of Object.keys(base)) if (key.startsWith('AUTOSWARM_') || ['CODEX_THREAD_ID', 'CLAUDECODE', 'CLAUDE_SESSION_ID'].includes(key)) delete base[key];
+  // Independent CLIs keep native settings, not the launching app's identity or
+  // registered-Core launch mode (which only its installed app can use).
+  const base = userEnv.independent({ ...process.env, PYTHONPATH: source, PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1' });
   const candidates = [];
   // The installer ships its own Python (scripts/fetch-python.cjs); a chosen interpreter still wins.
   const bundled = app.isPackaged ? path.join(process.resourcesPath, 'python', 'runtime', process.platform === 'win32' ? 'python.exe' : 'bin/python3') : '';
@@ -683,6 +683,11 @@ app.whenReady().then(async () => {
     // No editor registered for .json: show the file instead.
     if (await shell.openPath(file)) shell.showItemInFolder(file);
     return { created, path: file };
+  });
+  handle('desk:workspaces', async () => {
+    if (demo) return { workspaces: [], warnings: [] };
+    if (!controlHome || controlError) throw Error(controlError || i18n.t('请先连接本地记录目录'));
+    return cli(['desk', 'workspaces']);
   });
   handle('desk:session-workspace', async () => {
     if (demo || !controlHome) throw Error(i18n.t('请先连接本地记录目录'));

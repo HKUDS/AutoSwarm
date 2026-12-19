@@ -242,6 +242,7 @@ details > summary::-webkit-details-marker { display: none; }
 .nav-label > span { flex: 1 1 auto; }
 .nav-icon { width: 28px; height: 28px; border-radius: var(--r-sm); display: inline-flex; align-items: center; justify-content: center; color: var(--text-2); }
 .nav-icon:hover, .nav-icon[aria-expanded="true"] { background: var(--hover); color: var(--text); }
+.nav-icon[aria-pressed="true"] { color: var(--accent); }
 .nav-icon .ui-icon { width: 16px; height: 16px; }
 .nav-empty { padding: 6px 8px; font-size: 13px; color: var(--text-3); }
 
@@ -967,6 +968,10 @@ body.mac.full-screen .brand { padding-left: 16px; }
 .assistant-link.active > .ui-icon { color: var(--text); }
 .nav-label { margin-top: 12px; }
 .workspace-group { display: flex; flex-direction: column; }
+.workspace-heading { display: flex; align-items: center; min-width: 0; }
+.workspace-heading .workspace-row { flex: 1; min-width: 0; }
+.workspace-new { flex: none; }
+.workspace-row:disabled, .workspace-new:disabled { opacity: .45; cursor: default; }
 .workspace-row { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 7px 8px; border-radius: var(--r-md); color: var(--text); text-align: left; font-size: 14px; }
 .workspace-row:hover { background: var(--hover); }
 .workspace-row .ui-icon { flex: none; width: 18px; height: 18px; color: var(--text-2); }
@@ -983,6 +988,8 @@ body.mac.full-screen .brand { padding-left: 16px; }
 .session-state.is-running i { width: 6px; height: 6px; border-radius: 50%; background: var(--running); animation: pulse-dot 1.6s ease-in-out infinite; }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .source-info strong { font-size: 12.5px; }
+@media (min-width: 861px) { .app.collapsed > aside .workspace-heading { display: none; } }
+@media (max-width: 860px) { .app > aside .workspace-heading { display: none; } }
 @media (min-width: 861px) { .app.collapsed > aside .workspace-row, .app.collapsed > aside .session-state { display: none; } .app.collapsed > aside .workspace-sessions { padding: 0; align-items: center; gap: 4px; } .app.collapsed > aside .workspace-sessions .session-item { padding: 8px; } }
 @media (max-width: 860px) { .app > aside .workspace-row, .app > aside .session-state { display: none; } .app > aside .workspace-sessions { padding: 0; align-items: center; gap: 4px; } .app > aside .workspace-sessions .session-item { padding: 8px; } }
 
@@ -1067,6 +1074,12 @@ button.meta-chip:hover { background: var(--fill-strong); color: var(--text); }
 .menu-divider { height: .5px; margin: 5px 4px; background: var(--line-2); }
 .menu-empty { padding: 10px; font-size: 13px; color: var(--text-2); }
 .menu-scroll { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.workspace-menu { max-height: min(560px, 70vh); overflow-y: auto; }
+.workspace-menu .menu-scroll { max-height: 180px; }
+.nav-label { position: relative; }
+.nav-label > .menu-anchor { position: static; }
+.menu-pop.workspace-filter-menu { left: 0; right: auto; min-width: 0; width: 100%; max-width: none; }
+.workspace-filter-menu .menu-item:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; background: var(--hover); }
 .effort-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 10px 8px; }
 .effort-option { height: 28px; padding: 0 10px; border-radius: var(--r-sm); background: var(--fill); color: var(--text-2); font-size: 12.5px; }
 .effort-option:hover { color: var(--text); background: var(--fill-strong); }

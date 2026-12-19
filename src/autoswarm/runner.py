@@ -49,8 +49,10 @@ def _execute(records: Records, call_id: str) -> int:
                 session_lock = platform.session_lease(path)
             env = dict(os.environ)
             # Existing credentials/config stay native. Caller identity must not
-            # be inherited as the identity of a newly created child.
-            for name in ("AUTOSWARM_PARENT", "CODEX_THREAD_ID", "CLAUDE_SESSION_ID", "CLAUDECODE"):
+            # be inherited as the identity of a newly created child. Codex's
+            # registered-Core flag is also app-local; standalone CLIs use their
+            # own native sandbox launcher, with the same permission settings.
+            for name in ("AUTOSWARM_PARENT", "CODEX_THREAD_ID", "CLAUDE_SESSION_ID", "CLAUDECODE", "CODEX_WINDOWS_REGISTERED_CORE"):
                 env.pop(name, None)
             env["AUTOSWARM_CALL_ID"] = call_id
             env["AUTOSWARM_HOME"] = str(records.home)
