@@ -157,6 +157,32 @@ https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
 -🤝 **Improve Coordination** — Strengthen context sharing, communication, task routing, and parallel execution.<br>
 -🛡️ **Enhance Reliability** — Improve setup, monitoring, error recovery, verification, and overall user experience.
 
+## 👥 Maintainers
+
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/LZH-YS1998"><img src="https://avatars.githubusercontent.com/u/90381931?v=4&amp;s=80" width="80" height="80" alt="Zhonghang Li"><br><strong>Zhonghang Li</strong></a></td>
+    <td align="center"><a href="https://github.com/Zongwei9888"><img src="https://avatars.githubusercontent.com/u/145887958?v=4&amp;s=80" width="80" height="80" alt="Zongwei Li"><br><strong>Zongwei Li</strong></a></td>
+  </tr>
+</table>
+
+## 🤝 Contributors
+
+<!-- contributors:start -->
+<p>
+<a href="https://github.com/chaohuang-ai" title="chaohuang-ai"><img src="https://avatars.githubusercontent.com/u/204865953?v=4&amp;s=48" width="48" height="48" alt="chaohuang-ai"></a>
+<a href="https://github.com/cgycorey" title="cgycorey"><img src="https://avatars.githubusercontent.com/u/4724788?v=4&amp;s=48" width="48" height="48" alt="cgycorey"></a>
+<a href="https://github.com/CatJuly" title="CatJuly"><img src="https://avatars.githubusercontent.com/u/83827003?v=4&amp;s=48" width="48" height="48" alt="CatJuly"></a>
+<a href="https://github.com/candledragle" title="candledragle"><img src="https://avatars.githubusercontent.com/u/8554586?v=4&amp;s=48" width="48" height="48" alt="candledragle"></a>
+<a href="https://github.com/pengpengyi92" title="pengpengyi92"><img src="https://avatars.githubusercontent.com/u/74917296?v=4&amp;s=48" width="48" height="48" alt="pengpengyi92"></a>
+<a href="https://github.com/XuanTuWang" title="XuanTuWang"><img src="https://avatars.githubusercontent.com/u/147527217?v=4&amp;s=48" width="48" height="48" alt="XuanTuWang"></a>
+<a href="https://github.com/amrsorne" title="amrsorne"><img src="https://avatars.githubusercontent.com/u/17487127?v=4&amp;s=48" width="48" height="48" alt="amrsorne"></a>
+<a href="https://github.com/elsahafy" title="elsahafy"><img src="https://avatars.githubusercontent.com/u/90521032?v=4&amp;s=48" width="48" height="48" alt="elsahafy"></a>
+<a href="https://github.com/RamanJamal1" title="RamanJamal1"><img src="https://avatars.githubusercontent.com/u/190144430?v=4&amp;s=48" width="48" height="48" alt="RamanJamal1"></a>
+<a href="https://github.com/Zjt127128" title="Zjt127128"><img src="https://avatars.githubusercontent.com/u/77872034?v=4&amp;s=48" width="48" height="48" alt="Zjt127128"></a>
+</p>
+<!-- contributors:end -->
+
 ## 🌟 Citation
 
 If you find this work helpful to your research, please kindly consider citing our paper.

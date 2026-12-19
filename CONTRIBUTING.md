@@ -41,6 +41,10 @@ The `scripts/live_*` checks create isolated native conversations and spend model
 
 For archived validation, install the v1 `dev` extra in its own environment, change into `autoswarm-v1.0.0/`, and run `python -m pytest tests`. Historical CI checks are preserved in its `.github/` directory.
 
+## README contributors
+
+Run `python scripts/update_readme_contributors.py` to refresh the contributor avatars in both READMEs from GitHub. The maintainer sections are edited by hand. Use `--check` to report outdated lists without writing files. Review and commit the changes when ready.
+
 ## Pull requests
 
 Keep changes focused, describe the resulting behavior, and include relevant validation. Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
