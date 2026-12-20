@@ -1,0 +1,68 @@
+{
+  "collected_by": {
+    "commit": "0a0eefc7958554a989f39d7c9b4816409cf354e2",
+    "environment": "github-actions",
+    "event": "schedule",
+    "run_attempt": "1",
+    "run_id": "50607247661",
+    "run_url": "https://github.com/HKUDS/AutoSwarm/actions/runs/50607247661",
+    "runner_environment": "github-hosted",
+    "workflow_ref": "HKUDS/AutoSwarm/.github/workflows/download-statistics.yml@refs/heads/main"
+  },
+  "note": "Each response file holds the exact bytes returned by the GitHub REST API. Published releases are kept as their asset lists; the release list itself is not kept because it can include unpublished drafts. attestation.sigstore.json is the Sigstore attestation issued to the workflow run for these files.",
+  "observed_at": "2026-12-20T09:24:28.925067+00:00",
+  "repository": "HKUDS/AutoSwarm",
+  "responses": [
+    {
+      "bytes": 904,
+      "date": "Sun, 20 Dec 2026 09:24:27 GMT",
+      "file": "traffic-clones.json",
+      "request_id": "A828:1B9900:EAD241:2A4CF51:6B279ECB",
+      "sha256": "3fbc5ec1c0bb6a5446c2059eee57cff83aa4b3f4e385ff787574c7d08f8ef77a",
+      "status": 200,
+      "url": "https://api.github.com/repos/HKUDS/AutoSwarm/traffic/clones?per=day"
+    },
+    {
+      "bytes": 14380,
+      "date": "Sun, 20 Dec 2026 09:24:28 GMT",
+      "file": "release-459182084-assets-1.json",
+      "release_id": 459182084,
+      "request_id": "A82A:EDE91:DE837B:27D6D4F:6B279ECC",
+      "sha256": "e9956c9bb5f843cc1132d962d0c75df0397c38cb75dad0954643a563e283c658",
+      "status": 200,
+      "tag": "desk-v0.1.2",
+      "url": "https://api.github.com/repos/HKUDS/AutoSwarm/releases/459182084/assets?per_page=100&page=1"
+    },
+    {
+      "bytes": 14379,
+      "date": "Sun, 20 Dec 2026 09:24:28 GMT",
+      "file": "release-452896058-assets-1.json",
+      "release_id": 452896058,
+      "request_id": "A82B:390E0F:D66297:268E5BF:6B279ECC",
+      "sha256": "53881199b36c538f452c53987083aa4576e317d624f5da323c651a7789e46fb4",
+      "status": 200,
+      "tag": "desk-v0.1.1",
+      "url": "https://api.github.com/repos/HKUDS/AutoSwarm/releases/452896058/assets?per_page=100&page=1"
+    },
+    {
+      "bytes": 14374,
+      "date": "Sun, 20 Dec 2026 09:24:28 GMT",
+      "file": "release-436134320-assets-1.json",
+      "release_id": 436134320,
+      "request_id": "A82D:BEE96:E262C3:28B128D:6B279ECC",
+      "sha256": "3f96ba0781b068d3ba310909ffa950c35695b664a7c61a451d42660fb5ed2eda",
+      "status": 200,
+      "tag": "desk-v0.1.0",
+      "url": "https://api.github.com/repos/HKUDS/AutoSwarm/releases/436134320/assets?per_page=100&page=1"
+    }
+  ],
+  "schema_version": 1,
+  "totals_after_merge": {
+    "clones": 16251,
+    "desk_downloads": 1343,
+    "desk_updates": 105,
+    "latest_clone_day": "2026-12-18",
+    "missing_clone_dates": [],
+    "release_downloads": 1343
+  }
+}
