@@ -114,7 +114,8 @@ class WindowsProcessTests(unittest.TestCase):
     def test_stops_descendants_without_launching_taskkill(self):
         process, child = self.tree()
         with patch("autoswarm.platform.subprocess.run", side_effect=AssertionError("taskkill must not be used")):
-            platform.stop_child(process)
+            requested = platform.stop_child(process)
+        self.assertEqual(requested, process.poll())
         self.assertIsNotNone(process.poll())
         self.assertIsNone(platform.identity(child))
         process.communicate(timeout=5)  # Descendants must release inherited pipes too.
@@ -122,7 +123,7 @@ class WindowsProcessTests(unittest.TestCase):
     def test_exited_parent_does_not_leave_its_live_child(self):
         process, child = self.tree(exit_parent=True)
         process.wait(timeout=5)
-        platform.stop_child(process)
+        self.assertIsNone(platform.stop_child(process))
         self.assertIsNone(platform.identity(child))
 
     def test_rescans_for_children_missing_from_the_first_snapshot(self):
@@ -265,7 +266,7 @@ class WindowsProcessTests(unittest.TestCase):
             ctypes.set_last_error(5)
             return 0
         with patch.object(kernel, "TerminateProcess", side_effect=concurrent_exit) as raced:
-            platform.stop_child(process)
+            self.assertIsNone(platform.stop_child(process))
         self.assertTrue(raced.called)
         self.assertIsNotNone(process.poll())
         self.assertIsNone(platform.identity(child))

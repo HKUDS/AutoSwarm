@@ -95,11 +95,13 @@ def _denied(kernel, pid, parent_born, cutoff):
         kernel.CloseHandle(handle)
 
 
-def stop_tree(process):
+def stop_tree(process) -> int | None:
+    """Return the requested exit code only if we terminated the root process."""
     kernel, entry_type = _api()
     # Popen keeps this handle open even after exit, so the root PID cannot
     # be reused while we find descendants whose parent has already exited.
     root_handle = int(process._handle)
+    root_exit_code = None
     owned = {process.pid: (root_handle, _created(kernel, root_handle))}
     first = True
     try:
@@ -148,7 +150,12 @@ def stop_tree(process):
                 state = kernel.WaitForSingleObject(handle, 0)
                 if state == 0xFFFFFFFF:
                     raise ctypes.WinError(ctypes.get_last_error())
-                if state == 258 and not kernel.TerminateProcess(handle, 1):
+                if state != 258:
+                    continue
+                if kernel.TerminateProcess(handle, 1):
+                    if handle == root_handle:
+                        root_exit_code = 1
+                else:
                     error = ctypes.get_last_error()
                     # Every retained handle has PROCESS_TERMINATE rights.
                     # Windows also returns ACCESS_DENIED when a process has
@@ -160,7 +167,7 @@ def stop_tree(process):
                 if kernel.WaitForSingleObject(handle, 0xFFFFFFFF) != 0:
                     raise ctypes.WinError(ctypes.get_last_error())
             if not first and not added and not deferred:
-                return
+                return root_exit_code
             first = False
     finally:
         for pid, (handle, _) in owned.items():

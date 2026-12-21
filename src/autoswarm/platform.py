@@ -128,16 +128,23 @@ def running(handle: dict | None) -> bool:
     return bool(handle and handle.get("identity") and identity(handle["pid"]) == handle["identity"])
 
 
-def stop_child(process: subprocess.Popen, force: bool = False) -> None:
-    """Stop the child and its process group or tree; force kills a group that outlived SIGTERM."""
+def stop_child(process: subprocess.Popen, force: bool = False) -> int | None:
+    """Stop the process tree. Return the expected exit code if termination was requested.
+
+    The child can exit independently during cleanup. Callers must compare its actual
+    return code with the requested one before attributing the exit to this stop.
+    """
     if os.name == "nt":
         from ._winprocess import stop_tree
-        stop_tree(process)  # Already outright: every member is terminated.
-    elif process.poll() is None:
+        return stop_tree(process)
+    if process.poll() is None:
+        sig = signal.SIGKILL if force else signal.SIGTERM
         try:
-            os.killpg(process.pid, signal.SIGKILL if force else signal.SIGTERM)
+            os.killpg(process.pid, sig)
+            return -sig
         except ProcessLookupError:
             pass
+    return None
 
 
 def session_lease(path: Path):

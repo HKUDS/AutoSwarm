@@ -367,3 +367,8 @@ else:
                 if allowed:
                     Path(marker).write_text("executed", encoding="utf-8")
                 finished("approved" if allowed else "denied")
+    if provider == "codex" and "hang-on-eof" in args:
+        # Simulate an app-server that stays alive after it receives stdin EOF.
+        time.sleep(120)
+    if provider == "codex" and "fail-on-eof" in args:
+        raise SystemExit(23)

@@ -170,6 +170,28 @@ class RuntimeTests(unittest.TestCase):
                 self.assertEqual(result["outcome"], "completed" if name == "finished" else "cancelled", result)
                 self.assertTrue(platform.identity(pid), "the survivor still runs; the turn ended without it")
 
+    def test_codex_finishes_when_app_server_hangs_after_stdin_eof(self):
+        # Issue #86: bound teardown after the last turn without changing its outcome.
+        for prompt, expected in (("finished", "completed"), ("fail", "failed")):
+            with self.subTest(prompt=prompt):
+                call_id = self.start("codex", prompt=prompt, provider_args=["hang-on-eof"])
+                deadline = time.monotonic() + 20
+                while engine.inspect_call(self.records, call_id)["state"] == "running":
+                    self.assertLess(time.monotonic(), deadline, "the turn stayed open while codex hung after stdin EOF")
+                    time.sleep(0.05)
+                result = engine.wait(self.records, [call_id])[0]
+                self.assertEqual(result["outcome"], expected, result)
+                self.assertNotEqual(result["exit_code"], 0)
+                self.assertEqual(result["content"], prompt + "|session=fixture-session")
+
+    def test_codex_nonzero_exit_after_final_reply_is_still_a_failure(self):
+        call_id = self.start("codex", prompt="finished", provider_args=["fail-on-eof"])
+        result = engine.wait(self.records, [call_id])[0]
+        self.assertEqual(result["outcome"], "failed", result)
+        self.assertEqual(result["exit_code"], 23)
+        self.assertIn("exited with code 23", result["error"])
+        self.assertEqual(result["content"], "finished|session=fixture-session")
+
     def test_failure_is_retained_and_not_success(self):
         result = engine.wait(self.records, [self.start("claude-code", "fail")])[0]
         self.assertEqual(result["outcome"], "failed")
