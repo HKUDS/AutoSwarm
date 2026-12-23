@@ -53,13 +53,14 @@ https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
 
 ## 📰 最新动态
 
+- **2026-12-23** 📂 **[跨 Agent 发现项目](https://github.com/HKUDS/AutoSwarm/pull/95)** — Desk 可发现包括 Antigravity 在内的 14 个 Agent 保存的本地项目。默认展示 6 个，每次可再展开 12 个，也可搜索全部项目并新建会话。
 - **2026-12-21** 🛠️ **[修复 Codex 退出卡顿](https://github.com/HKUDS/AutoSwarm/pull/96)** — 如果 Codex 返回最终结果后 5 秒仍未退出，AutoSwarm 会结束该进程并保留结果。Codex 自行异常退出仍按失败处理。
 - **2026-12-18** 💬 **[续接历史会话](https://github.com/HKUDS/AutoSwarm/pull/99)** — AutoSwarm Skill 现在会引导 agent 按项目和标题或会话 ID 查找对话，再用原生工具在原会话中继续工作。
-- **2026-12-17** 🤖 **[Antigravity](https://github.com/HKUDS/AutoSwarm/pull/92)** — 源码版支持第 14 个 agent。登录 `agy` 后，即可把任务交给 Antigravity，后续还能在同一会话中继续。
 
 <details>
 <summary>更早的动态</summary>
 
+- **2026-12-17** 🤖 **[Antigravity](https://github.com/HKUDS/AutoSwarm/pull/92)** — 源码版支持第 14 个 agent。登录 `agy` 后，即可把任务交给 Antigravity，后续还能在同一会话中继续。
 - **2026-12-14** 🛡️ **Desk 安全更新（尚未发布）** — Electron 升级至 45.7.0，修复了 [#91](https://github.com/HKUDS/AutoSwarm/issues/91) 中的依赖安全问题。Mac 窗口缩窄时，发送按钮也能完整显示。
 - **2026-12-09** 🛠️ **Skill 启动修复** — [启动命令](https://github.com/HKUDS/AutoSwarm/commit/a341d06d782c8c73dacca9078b0e9e3c825747bb)会自动为含空格的路径加上引号，agent 可以直接执行。
 - **2026-11-26** 🤖 **[Desk 0.1.2](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.2)** — 支持调用单个 WorkSwarm agent 或整个团队。会话不再卡在「正在停止」，私人助理会记住上次的阅读位置。

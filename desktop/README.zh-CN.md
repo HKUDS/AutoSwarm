@@ -41,6 +41,10 @@ npm run demo                               # 演示数据，不连接真实 Agen
 - **触发规则**：在设置里创建 `triggers.json`，按「什么时候 + 做什么」写规则，例如 Codex 等你批准时弹出写清会话的通知、外部会话完成时不弹通知、会话失败时请私人助理查明原因。
 - **设置**：中文/英文、缩放（Ctrl + = / −，macOS 上用 ⌘）、深浅色、过程记录另存、Python 解释器、演示空间（横幅或右上角可随时退出）。
 
+侧栏「工作区」和新会话的目录菜单会自动发现[14 个 Agent](../docs/agent-workspaces.md) 保存的本地项目，包括 Antigravity。相同路径只显示一次，重名项目会标注目录。
+默认展示 6 个项目，每次再展开 12 个，可随时收起。最近使用的项目优先，侧栏保留正在运行和当前选中的项目。
+输入项目名或路径可搜索全部项目，侧栏还能按 Agent 筛选。选择目录后可用任意主 Agent 新建会话，不导入历史对话。
+
 ## 支持的 Agent
 
 Claude Code、Codex、Cursor、OpenCode、Copilot CLI、Muse、CodeBuddy、Hermes、Nanobot、DeepSeek Harness、Grok Build、Kimi Code、Antigravity、JiuwenSwarm。

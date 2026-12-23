@@ -33,7 +33,8 @@ from .records import SwarmError
 
 TIMEOUT = 40
 ACP_TIMEOUT = 90  # CodeBuddy and Hermes take tens of seconds to open a session.
-IDENTITY = ("AUTOSWARM_CALL_ID", "AUTOSWARM_PARENT", "CODEX_THREAD_ID", "CLAUDECODE", "CLAUDE_SESSION_ID")
+# Independent probes must not inherit the launching Codex app's Core mode.
+IDENTITY = ("AUTOSWARM_CALL_ID", "AUTOSWARM_PARENT", "CODEX_THREAD_ID", "CLAUDECODE", "CLAUDE_SESSION_ID", "CODEX_WINDOWS_REGISTERED_CORE")
 
 
 def _run(argv):

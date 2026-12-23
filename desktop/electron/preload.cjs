@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('desk', {
   chooseWorkspace: () => ipcRenderer.invoke('desk:choose-workspace'),
   sessionStart: value => ipcRenderer.invoke('desk:session-start', value),
   sessionWorkspace: () => ipcRenderer.invoke('desk:session-workspace'),
+  workspaces: () => ipcRenderer.invoke('desk:workspaces'),
   cancel: target => ipcRenderer.invoke('desk:cancel', target),
   decide: (call, request, decision, scope) => ipcRenderer.invoke('desk:decide', call, request, decision, scope),
   permissions: (provider, mode) => ipcRenderer.invoke('desk:permissions', provider, mode),

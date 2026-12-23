@@ -71,6 +71,14 @@ FAKE_CODEX = textwrap.dedent('''
 
 
 class ModelCatalogTests(unittest.TestCase):
+    def test_catalog_process_keeps_native_settings_without_registered_core_launch_mode(self):
+        env = {**os.environ, 'CODEX_WINDOWS_REGISTERED_CORE': '1', 'CODEX_HOME': 'fixture-profile', 'CODEX_PERMISSION_PROFILE': 'read-only'}
+        script = 'import json,os; print(json.dumps({key: os.environ.get(key) for key in ["CODEX_WINDOWS_REGISTERED_CORE", "CODEX_HOME", "CODEX_PERMISSION_PROFILE"]}),flush=True)'
+        with models._Lines([sys.executable, '-c', script], env=env) as lines:
+            value = lines.wait(lambda value: True)
+        self.assertEqual(value, {'CODEX_WINDOWS_REGISTERED_CORE': None, 'CODEX_HOME': 'fixture-profile', 'CODEX_PERMISSION_PROFILE': 'read-only'})
+        self.assertEqual(env['CODEX_WINDOWS_REGISTERED_CORE'], '1')
+
     def test_cursor_groups_effort_variants_into_one_model(self):
         with patch.object(models, "_run", return_value=CURSOR):
             listed = models._cursor(["cursor-agent"])["models"]
