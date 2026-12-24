@@ -11,6 +11,11 @@ on:
       - desktop/tests/updates.test.mjs
       - .github/workflows/desk-checks.yml
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      stage_release:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,8 +45,13 @@ jobs:
         id: python
         with:
           python-version: '3.12'
+      - name: Match the release tag to the package version
+        if: inputs.stage_release
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF" = "refs/tags/desk-v$version"
       - run: npm ci
-      - run: npm ls electron minimatch tar @electron-internal/extract-zip
+      - run: npm ls electron minimatch tar semver @electron-internal/extract-zip
       - run: npm test
       - name: Build installer and verify update metadata
         if: runner.os == 'Windows'
@@ -67,3 +77,20 @@ jobs:
           test -f "$DESK_EXECUTABLE"
           npm run test:ui
           npm run test:preview
+      - name: Collect the tested Mac disk image and ZIP
+        if: inputs.stage_release && runner.os == 'macOS'
+        run: |
+          arch=$(node -p 'process.arch')
+          version=$(node -p "require('./package.json').version")
+          mkdir -p dist/release
+          cp "dist/AutoSwarm-Desk-mac-$arch.dmg" "dist/AutoSwarm-Desk-$version-mac-$arch.zip" dist/release/
+      - name: Stage tested release files
+        if: inputs.stage_release
+        uses: actions/upload-artifact@v7
+        with:
+          name: desk-${{ matrix.os }}
+          path: desktop/dist/release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+          overwrite: true

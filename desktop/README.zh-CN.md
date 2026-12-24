@@ -80,9 +80,9 @@ npm run release:mac      # 先 dist:mac，再把同一个版本的 Mac 文件放
 npm run screenshots      # 生成 docs/assets/desk 里的 README 截图（场景在 scripts/readme-scene.mjs）
 ```
 
-- 发布：把 `package.json` 的 `version` 调高，推送标签 `desk-v<版本>`。`Desk release` 工作流会在 Windows 上构建，并把文件附到一个草稿 Release；检查后发布，并设为最新版本（latest）。也可以用 `dist/release` 里的文件手动发布。一共五个文件：给用户下载的 `AutoSwarm-Desk-Setup.exe`、ZIP，以及只供 Desk 自动更新读取的 `AutoSwarm-Desk-Update.exe`、它的 `.blockmap` 和 `latest.yml`。安装程序分成两份，是为了让[下载统计](../docs/download-statistics.md)把用户下载和自动更新分开计数。
+- 发布 Desk 时，同步更新 `package.json` 和 `package-lock.json` 的版本号，然后推送 `desk-v<版本>` 标签。`Desk release` 工作流会构建并测试 Windows x64、Apple 芯片 Mac 和 Intel Mac 安装包。三组都通过后才创建同一份发布草稿。核对 9 个文件和版本说明后，发布并设为最新版本。
 
-- Mac 文件：在 Mac 上对同一版本运行 `npm run release:mac`，在发布前把 `dist/release-mac` 里的文件加到同一个草稿 Release（`gh release upload desk-v<版本> dist/release-mac/*`）。设为最新版本的 Release 必须保留 Windows 的文件，README 的下载链接和 Windows 的自动更新都从那里读取；Mac 版只会提示带有 `.dmg` 的版本。Mac 应用使用 ad-hoc 签名，不是 Apple 开发者证书。`npx electron scripts/make-mac-icons.cjs` 会从 logo 重新生成菜单栏图标和 `packaging/icon.icns`。
+- 同一版本应包含 5 个 Windows 文件和 4 个 Mac 文件。安装程序和 `AutoSwarm-Desk-Update.exe` 内容相同，分别用于[统计手动下载和自动更新](../docs/download-statistics.md)。Windows 自动更新还需要 `.blockmap` 和 `latest.yml`。Mac 版会提示下载对应架构的 DMG，应用沿用 ad hoc 签名。如需本地构建，在 Windows 运行 `npm run release`，在 Mac 运行 `npm run release:mac`。`npx electron scripts/make-mac-icons.cjs` 可从 logo 重新生成菜单栏图标和 `packaging/icon.icns`。
 
 - 修改 `renderer/*.mjs` 后 `npm run build`（启动、测试、打包会自动执行）。
 - 设置 `DESK_EXECUTABLE` 指向打包后的 exe（macOS 上是 `AutoSwarm Desk.app/Contents/MacOS/AutoSwarm Desk`），可用同一套 Electron 测试验证安装包；测试使用临时的记录目录和偏好目录。

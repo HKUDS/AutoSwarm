@@ -1,58 +1,59 @@
 name: Desk release
 
-# Pushing a tag desk-v<version> (the version in desktop/package.json) builds AutoSwarm Desk for
-# Windows and attaches its files to a draft GitHub Release. Check the draft, then publish it as
-# the latest release: the READMEs link to releases/latest, and installed copies of Desk update
-# from published desk-v releases.
+# Build and test all platforms before creating a single draft. Publishing remains manual.
 on:
   push:
     tags: ['desk-v*']
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: desk-release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  windows:
+  packages:
     if: github.repository == 'HKUDS/AutoSwarm'
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-        working-directory: desktop
+    uses: ./.github/workflows/desk-checks.yml
+    with:
+      stage_release: true
+
+  draft:
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/download-artifact@v8
         with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - name: Match the tag to package.json
-        run: |
-          version=$(node -p "require('./package.json').version")
-          if [ "$GITHUB_REF_NAME" != "desk-v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match desktop/package.json version $version"
-            exit 1
-          fi
-      - run: npm ci
-      - run: npm test
-      - name: Build the installer, the ZIP and the update files
-        run: npm run release
-      - name: Create a draft release
+          pattern: desk-*
+          path: release
+          merge-multiple: true
+      - name: Verify all nine files and create the draft
+        working-directory: release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           version=${GITHUB_REF_NAME#desk-v}
+          files=(
+            AutoSwarm-Desk-Setup.exe "AutoSwarm-Desk-$version-win-x64.zip"
+            AutoSwarm-Desk-Update.exe AutoSwarm-Desk-Update.exe.blockmap latest.yml
+            AutoSwarm-Desk-mac-{arm64,x64}.dmg
+            AutoSwarm-Desk-"$version"-mac-{arm64,x64}.zip
+          )
+          for file in "${files[@]}"; do
+            test -s "$file"
+          done
+          cmp AutoSwarm-Desk-Setup.exe AutoSwarm-Desk-Update.exe
+          sha256sum "${files[@]}"
           cat > "$RUNNER_TEMP/notes.md" <<EOF
-          **Windows:** download **AutoSwarm-Desk-Setup.exe** and run it. It installs for the current user, includes Python, and updates itself.
-          Without installing: unzip **AutoSwarm-Desk-$version-win-x64.zip** and run \`AutoSwarm Desk.exe\`.
+          **Windows** — Download \`AutoSwarm-Desk-Setup.exe\` to install Desk, or unzip \`AutoSwarm-Desk-$version-win-x64.zip\` for a portable copy.
+          **macOS** — Choose \`AutoSwarm-Desk-mac-arm64.dmg\` for Apple silicon or \`AutoSwarm-Desk-mac-x64.dmg\` for Intel.
 
-          **Windows：** 下载 **AutoSwarm-Desk-Setup.exe** 并运行。安装到当前用户，自带 Python，会自动更新。
-          免安装：解压 **AutoSwarm-Desk-$version-win-x64.zip**，运行 \`AutoSwarm Desk.exe\`。
-
-          AutoSwarm-Desk-Update.exe, its .blockmap and latest.yml are read by Desk's automatic update; they are not needed for a manual download.
+          **Windows** — 下载 \`AutoSwarm-Desk-Setup.exe\` 安装，或解压 \`AutoSwarm-Desk-$version-win-x64.zip\` 免安装运行。
+          **macOS** — Apple 芯片下载 \`AutoSwarm-Desk-mac-arm64.dmg\`，Intel 芯片下载 \`AutoSwarm-Desk-mac-x64.dmg\`。
           EOF
-          gh release create "$GITHUB_REF_NAME" dist/release/* --draft --title "AutoSwarm Desk $version" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --draft \
+            --title "AutoSwarm Desk $version" --notes-file "$RUNNER_TEMP/notes.md"
