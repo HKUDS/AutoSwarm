@@ -23,6 +23,9 @@ def _work_item(
     *,
     projection_id: str = "",
     metadata: dict | None = None,
+    role_id: str = "worker",
+    seat_id: str = "seat-1",
+    role_runtime_session_id: str = "",
 ) -> DelegationWorkItem:
     return DelegationWorkItem(
         work_item_id=work_item_id,
@@ -30,8 +33,9 @@ def _work_item(
         cell_id="cell-1",
         team_instance_id="team-instance-1",
         team_id="team-1",
-        role_id="worker",
-        seat_id="seat-1",
+        role_id=role_id,
+        seat_id=seat_id,
+        role_runtime_session_id=role_runtime_session_id,
         title=f"Work {work_item_id}",
         phase=Phase.READY,
         projection_id=projection_id,
@@ -184,6 +188,141 @@ class WorkItemRuntimeLinkTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(ensured.id, candidate.id)
         self.assertEqual(fetched.linked_work_item_id, item.work_item_id)
+
+    async def test_ensure_runtime_task_rebinds_empty_session_on_first_materialization(self) -> None:
+        projection_id = "corporate::execute::session-rebind-first"
+        persisted = _work_item(
+            "wi-session-rebind-first",
+            projection_id=projection_id,
+            role_runtime_session_id="",
+        )
+        await self.store.save_delegation_work_item(persisted)
+        rebound = _work_item(
+            "wi-session-rebind-first",
+            projection_id=projection_id,
+            role_runtime_session_id="role-runtime::run-1::worker",
+        )
+        candidate = _runtime_task(
+            "task-session-rebind-first",
+            projection_id=projection_id,
+            project_id="project-1",
+            session_id="root-session:wi-session-rebind-first",
+            parent_session_id="root-session",
+        )
+
+        ensured = await self.store.ensure_runtime_task_for_work_item(
+            rebound,
+            lambda: candidate,
+        )
+
+        self.assertEqual(ensured.id, candidate.id)
+        durable = await self.store.get_delegation_work_item(
+            "wi-session-rebind-first"
+        )
+        self.assertEqual(
+            durable.role_runtime_session_id,
+            "role-runtime::run-1::worker",
+        )
+        self.assertEqual(
+            await self.store.get_runtime_links_for_work_items([rebound.work_item_id]),
+            {rebound.work_item_id: candidate.id},
+        )
+
+    async def test_ensure_runtime_task_rebinds_previous_turn_session_on_resume(self) -> None:
+        projection_id = "corporate::execute::session-rebind-resume"
+        persisted = _work_item(
+            "wi-session-rebind-resume",
+            projection_id=projection_id,
+            role_runtime_session_id="role-runtime::run-1::worker",
+        )
+        await self.store.save_delegation_work_item(persisted)
+        resumed = _work_item(
+            "wi-session-rebind-resume",
+            projection_id=projection_id,
+            role_runtime_session_id="role-runtime::run-1::worker::turn-2",
+        )
+        candidate = _runtime_task(
+            "task-session-rebind-resume",
+            projection_id=projection_id,
+            project_id="project-1",
+            session_id="root-session:wi-session-rebind-resume",
+            parent_session_id="root-session",
+        )
+
+        ensured = await self.store.ensure_runtime_task_for_work_item(
+            resumed,
+            lambda: candidate,
+        )
+
+        self.assertEqual(ensured.id, candidate.id)
+        durable = await self.store.get_delegation_work_item(
+            "wi-session-rebind-resume"
+        )
+        self.assertEqual(
+            durable.role_runtime_session_id,
+            "role-runtime::run-1::worker::turn-2",
+        )
+        self.assertEqual(
+            await self.store.get_runtime_links_for_work_items([resumed.work_item_id]),
+            {resumed.work_item_id: candidate.id},
+        )
+
+    async def test_ensure_runtime_task_still_rejects_identity_change_with_session_rebind(self) -> None:
+        projection_id = "corporate::execute::identity-with-rebind"
+        persisted = _work_item(
+            "wi-identity-with-rebind",
+            projection_id=projection_id,
+            role_runtime_session_id="role-runtime::run-1::worker",
+        )
+        await self.store.save_delegation_work_item(persisted)
+        changed_role = _work_item(
+            "wi-identity-with-rebind",
+            projection_id=projection_id,
+            role_id="other-role",
+            role_runtime_session_id="role-runtime::run-1::other-role",
+        )
+        changed_seat = _work_item(
+            "wi-identity-with-rebind",
+            projection_id=projection_id,
+            seat_id="seat-2",
+            role_runtime_session_id="role-runtime::run-1::worker::turn-2",
+        )
+        candidate = _runtime_task(
+            "task-identity-with-rebind",
+            projection_id=projection_id,
+            project_id="project-1",
+            session_id="root-session:wi-identity-with-rebind",
+            parent_session_id="root-session",
+        )
+
+        for label, supplied in (
+            ("role", changed_role),
+            ("seat", changed_seat),
+        ):
+            with self.subTest(label=label):
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "WorkItem identity changed before commit",
+                ):
+                    await self.store.ensure_runtime_task_for_work_item(
+                        supplied,
+                        lambda: candidate,
+                    )
+
+        self.assertIsNone(await self.store.get_task(candidate.id))
+        self.assertEqual(
+            await self.store.get_runtime_links_for_work_items(
+                ["wi-identity-with-rebind"]
+            ),
+            {},
+        )
+        durable = await self.store.get_delegation_work_item(
+            "wi-identity-with-rebind"
+        )
+        self.assertEqual(
+            durable.role_runtime_session_id,
+            "role-runtime::run-1::worker",
+        )
 
     async def test_ensure_runtime_task_atomically_persists_new_execution_copy_owner(self) -> None:
         projection_id = "corporate::execute::employee-assignment"

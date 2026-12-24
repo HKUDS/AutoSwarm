@@ -25,5 +25,15 @@
     "ignored runtime config, credentials, databases, logs and caches",
     "untracked uv.lock (still identifies the old opc package)"
   ],
-  "local_state_note": "Existing ignored runtime state and dependency caches were relocated locally alongside the archive; they remain ignored and are excluded from the source bundle and SHA256SUMS."
+  "local_state_note": "Existing ignored runtime state and dependency caches were relocated locally alongside the archive; they remain ignored and are excluded from the source bundle and SHA256SUMS.",
+  "corrections": [
+    {
+      "issue": "#61",
+      "description": "Rebind role_runtime_session_id across turn boundaries during runtime Task materialization instead of treating it as WorkItem identity drift.",
+      "files": [
+        "opc/database/store.py",
+        "tests/test_work_item_runtime_links.py"
+      ]
+    }
+  ]
 }
