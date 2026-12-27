@@ -167,9 +167,11 @@ class Records:
         for path in sorted((self.home / "calls").glob("call_*")):
             try:
                 task = read_json(path / "task.json")
-            except PermissionError:
+            except (PermissionError, json.JSONDecodeError, UnicodeDecodeError):
                 if not skip_unreadable:
                     raise
+                continue
+            if skip_unreadable and (not isinstance(task, dict) or task.get("call_id") != path.name):
                 continue
             if task and (parent is None or task.get("parent") == parent):
                 yield path, task
