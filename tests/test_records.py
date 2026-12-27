@@ -10,6 +10,28 @@ from autoswarm.records import Records, _open_record, _replace_record, read_json,
 
 
 class AtomicRecordTests(unittest.TestCase):
+    def test_optional_scan_skips_damaged_tasks_without_hiding_direct_read_errors(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            records = Records(temporary)
+            damaged = records.call("call_01") / "task.json"
+            damaged.parent.mkdir(parents=True)
+            readable = records.call("call_02")
+            task = {"call_id": "call_02", "parent": {"session_id": "mine"}}
+            write_json(readable / "task.json", task)
+            for data, error in [(b'{"call_id":', json.JSONDecodeError), (b'\xff', UnicodeDecodeError)]:
+                with self.subTest(data=data):
+                    damaged.write_bytes(data)
+                    self.assertEqual(list(records.calls(skip_unreadable=True)), [(readable, task)])
+                    with self.assertRaises(error):
+                        list(records.calls())
+                    with self.assertRaises(error):
+                        records.require("call_01")
+            for invalid in (["not a task"], {"parent": task["parent"]}, {"call_id": "call_02"}):
+                with self.subTest(invalid=invalid):
+                    write_json(damaged, invalid)
+                    self.assertEqual(list(records.calls(skip_unreadable=True)), [(readable, task)])
+                    self.assertEqual(list(records.calls(task["parent"], skip_unreadable=True)), [(readable, task)])
+
     def test_optional_history_scan_skips_unreadable_records_but_direct_access_fails(self):
         with tempfile.TemporaryDirectory() as temporary:
             records = Records(temporary)
