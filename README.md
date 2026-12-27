@@ -2,15 +2,15 @@
 
 Repository: [HKUDS/AutoSwarm](https://github.com/HKUDS/AutoSwarm)  
 Counting from: **2026-10-10 (UTC)**  
-Last collected: 2026-12-20T09:24:28.925067+00:00  
-Latest clone date returned by GitHub: 2026-12-18
+Last collected: 2026-12-27T10:18:39.319767+00:00  
+Latest clone date returned by GitHub: 2026-12-26
 
 | Metric | Recorded count |
 | --- | ---: |
-| Full repository clones since 2026-10-10 | 16,251 |
-| Release asset downloads since the baseline | 1,343 |
-| of which AutoSwarm Desk (installer and ZIP) | 1,343 |
-| AutoSwarm Desk automatic updates (not included above) | 105 |
+| Full repository clones since 2026-10-10 | 17,527 |
+| Release asset downloads since the baseline | 1,457 |
+| of which AutoSwarm Desk (installer and ZIP) | 1,457 |
+| AutoSwarm Desk automatic updates (not included above) | 119 |
 
 Daily clone records are merged by UTC date, including later corrections. Dates not returned by GitHub are not filled with zero; data after the latest reported date is pending. Daily unique cloners remain separate and are never summed into lifetime users.
 
@@ -24,7 +24,8 @@ Sunday to Saturday (UTC), so each Sunday collection completes the week before it
 
 | Week (UTC) | Clones | Days recorded |
 | --- | ---: | ---: |
-| 2026-12-13 – 2026-12-19 | 1,984 | 6/7 |
+| 2026-12-20 – 2026-12-26 | 1,195 | 7/7 |
+| 2026-12-13 – 2026-12-19 | 2,065 | 7/7 |
 | 2026-12-06 – 2026-12-12 | 1,603 | 7/7 |
 | 2026-11-29 – 2026-12-05 | 1,911 | 7/7 |
 | 2026-11-22 – 2026-11-28 | 1,281 | 7/7 |
@@ -42,6 +43,7 @@ Release counters are cumulative; the change is the number of downloads between t
 
 | Collected (UTC) | Clone data through | Release downloads | Change | of which Desk | Desk automatic updates | Evidence |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
+| 2026-12-27 10:18 | 2026-12-26 | 1,457 | +114 | 1,457 | 119 | [signed snapshot](snapshots/2026-12-27T101839Z/) |
 | 2026-12-20 09:24 | 2026-12-18 | 1,343 | +74 | 1,343 | 105 | [signed snapshot](snapshots/2026-12-20T092428Z/) |
 | 2026-12-13 17:45 | 2026-12-11 | 1,269 | +176 | 1,269 | 102 | [signed snapshot](snapshots/2026-12-13T174551Z/) |
 | 2026-12-06 11:55 | 2026-12-05 | 1,093 | +142 | 1,093 | 89 | [signed snapshot](snapshots/2026-12-06T115555Z/) |
@@ -61,8 +63,8 @@ Release counters are cumulative; the change is the number of downloads between t
 Each signed snapshot in `snapshots/` keeps the GitHub API responses of that collection byte for byte, `manifest.json` with their SHA-256 digests and GitHub's response date and request ID, and `attestation.sigstore.json`, a Sigstore attestation issued to the workflow run that fetched them. The attestation names the repository, workflow file, commit and run, and is recorded in Sigstore's public transparency log. To verify a file with a current GitHub CLI:
 
 ```
-gh attestation verify snapshots/2026-12-20T092428Z/traffic-clones.json \
-  --bundle snapshots/2026-12-20T092428Z/attestation.sigstore.json \
+gh attestation verify snapshots/2026-12-27T101839Z/traffic-clones.json \
+  --bundle snapshots/2026-12-27T101839Z/attestation.sigstore.json \
   --repo HKUDS/AutoSwarm --signer-workflow HKUDS/AutoSwarm/.github/workflows/download-statistics.yml \
   --source-ref refs/heads/main --deny-self-hosted-runners
 ```
