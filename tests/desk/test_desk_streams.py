@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from autoswarm.capture import Capture
 from autoswarm.desk.lens import normalize
@@ -53,6 +54,29 @@ class StreamTests(unittest.TestCase):
         self.assertTrue(config['events']['capture'])
         self.assertEqual(config['events']['other'], 1)
         self.assertIn('codex', config['providers'])
+
+    def test_exact_byte_windows_keep_complete_lines_and_advance(self):
+        line = b'{"type":"session.idle"}\n'
+        (self.root / "events.jsonl").write_bytes(line * 3)
+        with patch("autoswarm.desk.streams.PAGE_BYTES", len(line)):
+            before = None
+            for index in (2, 1, 0):
+                result = page(self.root, "opencode", before=before)
+                before = result["before"]
+                self.assertEqual(before, index * len(line))
+                self.assertEqual([event["seq"] for event in result["events"]], [f"{before}:0"])
+
+    def test_oversized_final_event_does_not_trap_the_cursor(self):
+        line = b'{"type":"session.idle"}\n'
+        (self.root / "live.jsonl").write_bytes(line + b'"' + b'x' * 50 + b'"\n')
+        with patch("autoswarm.desk.streams.PAGE_BYTES", 40):
+            last = page(self.root, "opencode", name="live.jsonl")
+            self.assertEqual(last["events"], [])
+            self.assertLess(last["before"], last["size"])
+            self.assertIn("warning", last)
+            earlier = page(self.root, "opencode", before=last["before"], name="live.jsonl")
+            self.assertEqual(earlier["before"], 0)
+            self.assertEqual([event["kind"] for event in earlier["events"]], ["turn"])
 
     def test_pages_preserve_utf8_partial_line_and_no_duplicates(self):
         path = self.root/'events.jsonl'
