@@ -49,12 +49,18 @@ def store(records, paths) -> list[dict]:
     folder = records.home / "attachments" / uuid.uuid4().hex
     folder.mkdir(parents=True)
     stored = []
-    for index, path in enumerate(paths):
-        target = folder / path.name
-        if target.exists():  # Two files of the same name keep both.
-            target = folder / f"{index}-{path.name}"
-        shutil.copyfile(path, target)
-        stored.append(describe(target))
+    try:
+        for index, path in enumerate(paths):
+            target = folder / path.name
+            prefix = index
+            while target.exists():
+                target = folder / f"{prefix}-{path.name}"
+                prefix += 1
+            shutil.copyfile(path, target)
+            stored.append(describe(target))
+    except OSError:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
     return stored
 
 

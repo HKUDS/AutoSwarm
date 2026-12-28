@@ -57,6 +57,31 @@ class AttachmentTests(unittest.TestCase):
     def task(self, info):
         return read_json(self.records.call(info["call_id"]) / "task.json")
 
+    def test_generated_attachment_name_cannot_overwrite_an_earlier_file(self):
+        prefixed = self.root / "2-notes.txt"
+        prefixed.write_bytes(b"prefixed")
+        other = self.root / "other" / "notes.txt"
+        other.parent.mkdir()
+        other.write_bytes(b"other")
+        stored = attachments.store(self.records, [self.notes, prefixed, other])
+        self.assertEqual(len(attachments.merge(stored)), 3)
+        self.assertEqual([Path(item["path"]).read_bytes() for item in stored], [b"notes", b"prefixed", b"other"])
+
+    def test_failed_copy_removes_only_the_new_attachment_batch(self):
+        kept, = attachments.store(self.records, [self.notes])
+        root = self.records.home / "attachments"
+
+        def copy(source, target):
+            target.write_bytes(source.read_bytes())
+            if source == self.image:
+                raise OSError("copy failed")
+
+        with patch("autoswarm.attachments.shutil.copyfile", side_effect=copy):
+            with self.assertRaisesRegex(OSError, "copy failed"):
+                attachments.store(self.records, [self.notes, self.image])
+        self.assertEqual(list(root.iterdir()), [Path(kept["path"]).parent])
+        self.assertEqual(Path(kept["path"]).read_bytes(), b"notes")
+
     def test_attachments_are_kept_in_the_records_and_found_by_their_path_in_any_form(self):
         stored = attachments.store(self.records, [self.image, self.notes])
         self.assertEqual([item["kind"] for item in stored], ["image", "file"])
