@@ -6,24 +6,99 @@ from pathlib import Path
 from unittest.mock import patch
 
 from autoswarm import engine, messages
-from autoswarm.records import Records, _open_record, _replace_record, read_json, write_json
+from autoswarm.records import Records, SwarmError, _open_record, _replace_record, read_json, write_json
 
 
 class AtomicRecordTests(unittest.TestCase):
+    def test_optional_scan_skips_damaged_tasks_without_hiding_direct_read_errors(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            records = Records(temporary)
+            damaged = records.call("call_01") / "task.json"
+            damaged.parent.mkdir(parents=True)
+            readable = records.call("call_02")
+            task = {"call_id": "call_02", "provider": "codex", "workspace": temporary, "parent": {"session_id": "mine"}}
+            write_json(readable / "task.json", task)
+            for data, error in [(b'{"call_id":', json.JSONDecodeError), (b'\xff', UnicodeDecodeError)]:
+                with self.subTest(data=data):
+                    damaged.write_bytes(data)
+                    self.assertEqual(list(records.calls(skip_unreadable=True)), [(readable, task)])
+                    with self.assertRaises(error):
+                        list(records.calls())
+                    with self.assertRaises(error):
+                        records.require("call_01")
+            for invalid in (None, ["not a task"], {"parent": task["parent"]}, task):
+                with self.subTest(invalid=invalid):
+                    write_json(damaged, invalid)
+                    self.assertEqual(list(records.calls(skip_unreadable=True)), [(readable, task)])
+                    self.assertEqual(list(records.calls(task["parent"], skip_unreadable=True)), [(readable, task)])
+                    with self.assertRaises(SwarmError) as raised:
+                        records.require("call_01")
+                    self.assertEqual(raised.exception.code, "invalid_task_record")
+
+    def test_bad_fields_do_not_break_listing_approvals_or_parent_hooks(self):
+        from autoswarm import cli
+        from autoswarm.hooks import pending_calls
+        with tempfile.TemporaryDirectory() as temporary:
+            records = Records(temporary)
+            mine = records.call("call_02")
+            task = {"call_id": "call_02", "provider": "codex", "workspace": temporary,
+                    "parent": {"host": "claude-code", "session_id": "mine"}}
+            write_json(mine / "task.json", task)
+            broken = records.call("call_01") / "task.json"
+            invalid = [
+                ("provider", None), ("provider", 5), ("provider", " "), ("workspace", None),
+                ("workspace", []), ("workspace", ""), ("parent", "bad"), ("parent", []),
+                ("agent_id", {}), ("controller_id", []), ("native_session_id", {}), ("created_at", 7)
+            ]
+            for field, value in invalid:
+                with self.subTest(field=field, value=value):
+                    entry = dict(task, call_id="call_01")
+                    if value is None:
+                        del entry[field]
+                    else:
+                        entry[field] = value
+                    write_json(broken, entry)
+                    self.assertEqual(list(records.calls(skip_unreadable=True)), [(mine, task)])
+                    self.assertEqual([d for d, _ in pending_calls(records, "mine")], [mine])
+                    self.assertEqual([c["call_id"] for c in cli.dispatch(cli.parse_args(["calls"]), records)], ["call_02"])
+                    self.assertEqual(cli.dispatch(cli.parse_args(["approvals"]), records), [])
+                    with self.assertRaisesRegex(SwarmError, field):
+                        list(records.calls())
+                    with self.assertRaisesRegex(SwarmError, field):
+                        cli.dispatch(cli.parse_args(["inspect", "call_01"]), records)
+
+    def test_invalid_directory_is_skipped_before_read_and_missing_task_is_not_corruption(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            records = Records(temporary)
+            pending = records.call("call_01")
+            pending.mkdir(parents=True)
+            backup = pending.parent / "call_backup" / "task.json"
+            write_json(backup, {"call_id": "call_backup", "provider": "codex", "workspace": temporary})
+            warnings = []
+            with patch("autoswarm.records.read_json", wraps=read_json) as reader:
+                self.assertEqual(list(records.calls(skip_unreadable=True, on_error=lambda path, e: warnings.append((path, e.code)))), [])
+                self.assertEqual([call.args[0] for call in reader.call_args_list], [pending / "task.json"])
+            self.assertEqual(warnings, [(backup, "invalid_call_id")])
+            for call_id, code in (("call_backup", "invalid_call_id"), ("call_01", "call_not_found")):
+                with self.assertRaises(SwarmError) as raised:
+                    records.require(call_id)
+                self.assertEqual(raised.exception.code, code)
+
     def test_optional_history_scan_skips_unreadable_records_but_direct_access_fails(self):
         with tempfile.TemporaryDirectory() as temporary:
             records = Records(temporary)
             private = records.call("call_01")
             readable = records.call("call_02")
             write_json(private / "task.json", {"call_id": "call_01"})
-            write_json(readable / "task.json", {"call_id": "call_02"})
+            valid = {"call_id": "call_02", "provider": "codex", "workspace": temporary}
+            write_json(readable / "task.json", valid)
             original = read_json
             def read_with_private_history(path, default=None):
                 if path.parent == private:
                     raise PermissionError("Private history from another security context")
                 return original(path, default)
             with patch("autoswarm.records.read_json", side_effect=read_with_private_history):
-                self.assertEqual(list(records.calls(skip_unreadable=True)), [(readable, {"call_id": "call_02"})])
+                self.assertEqual(list(records.calls(skip_unreadable=True)), [(readable, valid)])
                 with self.assertRaises(PermissionError):
                     list(records.calls())
                 with self.assertRaises(PermissionError):
@@ -37,7 +112,7 @@ class AtomicRecordTests(unittest.TestCase):
             mine = records.call("call_02")
             parent = {"host": "claude-code", "session_id": "session-a"}
             write_json(private / "task.json", {"call_id": "call_01"})
-            write_json(mine / "task.json", {"call_id": "call_02", "parent": parent})
+            write_json(mine / "task.json", {"call_id": "call_02", "provider": "codex", "workspace": temporary, "parent": parent})
             original = read_json
             def read_with_private_history(path, default=None):
                 if path.parent == private:

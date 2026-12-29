@@ -45,6 +45,7 @@ from .lens import normalize, tool_kind
 from .native_history import _process as codex_item
 
 from ..capture import reads_native  # noqa: E402  Shared with capture "auto".
+from ..records import Records
 EVENT_LIMIT = 800
 TEXT_LIMIT = 20000
 OUTPUT_LIMIT = 12000
@@ -512,15 +513,13 @@ def _siblings(call, calls):
 def load_calls(home):
     """{call_id: {"id", "task", "handle", "result"}} straight from the records."""
     calls = {}
-    for directory in Path(home, "calls").glob("call_*"):
+    for directory, task in Records(home).calls(skip_unreadable=True):
         def read(name):
             try:
                 return json.loads((directory / name).read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 return None
-        task = read("task.json")
-        if isinstance(task, dict):
-            calls[directory.name] = {"id": directory.name, "task": task, "handle": read("handle.json") or {}, "result": read("result.json"), "directory": str(directory)}
+        calls[directory.name] = {"id": directory.name, "task": task, "handle": read("handle.json") or {}, "result": read("result.json"), "directory": str(directory)}
     return calls
 
 

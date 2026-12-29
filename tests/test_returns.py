@@ -121,7 +121,7 @@ class ReturnTests(unittest.TestCase):
     def seed(self, parent, content="actual child output"):
         call_id = "call_" + "b" * 32
         directory = self.records.call(call_id)
-        write_json(directory / "task.json", {"call_id": call_id, "provider": "codex", "parent": parent})
+        write_json(directory / "task.json", {"call_id": call_id, "provider": "codex", "workspace": str(self.records.home), "parent": parent})
         write_json(directory / "result.json", {"call_id": call_id, "provider": "codex", "outcome": "completed", "content": content, "error": None})
         return call_id
 

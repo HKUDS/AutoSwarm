@@ -75,6 +75,20 @@ class DeskTests(unittest.TestCase):
         self.assertNotIn('call_02', snapshot['calls'])
         self.assertEqual(len(snapshot['warnings']), 1)
 
+    def test_both_history_views_skip_invalid_task_fields_without_modifying_records(self):
+        from autoswarm.desk.native_calls import load_calls
+        broken = self.home / "calls" / "call_02" / "task.json"
+        write_json(broken, {"call_id": "call_02", "provider": "codex", "workspace": str(self.home), "parent": "bad"})
+        write_json(self.home / "calls" / "call_03" / "task.json", {"call_id": "call_01", "provider": "codex", "workspace": str(self.home)})
+        before = self.fingerprint()
+        snapshot = Scanner(self.home).scan()
+        self.assertEqual(list(snapshot["calls"]), ["call_01"])
+        self.assertEqual(list(load_calls(self.home)), ["call_01"])
+        self.assertEqual(len(snapshot["warnings"]), 2)
+        self.assertEqual(snapshot["warnings"][0]["path"], str(broken.resolve()))
+        self.assertIn("parent", snapshot["warnings"][0]["message"])
+        self.assertEqual(before, self.fingerprint())
+
     def test_deleted_call_and_message_delivery_emit_changes(self):
         message = self.home / 'agents/call_01/messages/msg_01'
         write_json(message / 'message.json', {'message_id': 'msg_01', 'content': 'hello'})

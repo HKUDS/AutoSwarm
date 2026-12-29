@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timezone
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 
 class SwarmError(Exception):
@@ -144,18 +144,45 @@ def read_json(path: Path, default: Any = None) -> Any:
             time.sleep(0.01)
 
 
+_MISSING = object()
+
+
 class Records:
     def __init__(self, home: str | Path | None = None):
         self.home = data_home(home)
 
     def call(self, call_id: str) -> Path:
-        if not re.fullmatch(r"call_[a-f0-9]+", call_id):
+        if not isinstance(call_id, str) or not re.fullmatch(r"call_[a-f0-9]+", call_id):
             raise SwarmError("invalid_call_id", "Invalid AutoSwarm call ID")
         return self.home / "calls" / call_id
 
-    def require(self, call_id: str) -> tuple[Path, dict]:
+    def _read_task(self, call_id: str) -> tuple[Path, dict | None]:
+        """Validate the fields used to identify, filter and list a saved call."""
         directory = self.call(call_id)
-        task = read_json(directory / "task.json")
+        task = read_json(directory / "task.json", _MISSING)
+        if task is _MISSING:  # A directory may exist before its task is published.
+            return directory, None
+
+        def invalid(reason: str) -> SwarmError:
+            return SwarmError("invalid_task_record", f"Invalid task.json for {call_id}: {reason}")
+
+        if not isinstance(task, dict) or task.get("call_id") != call_id:
+            raise invalid("expected a JSON object with a matching call_id")
+        for field in ("provider", "workspace"):
+            value = task.get(field)
+            if not isinstance(value, str) or not value.strip() or "\0" in value:
+                raise invalid(f"{field} must be a nonempty string")
+        if task.get("parent") is not None and not isinstance(task["parent"], dict):
+            raise invalid("parent must be an object or null")
+        for field in ("agent_id", "controller_id", "native_session_id"):
+            if task.get(field) is not None and not isinstance(task[field], str):
+                raise invalid(f"{field} must be a string or null")
+        if "created_at" in task and not isinstance(task["created_at"], str):
+            raise invalid("created_at must be a string")
+        return directory, task
+
+    def require(self, call_id: str) -> tuple[Path, dict]:
+        directory, task = self._read_task(call_id)
         if task is None:
             raise SwarmError("call_not_found", f"Call not found: {call_id}")
         return directory, task
@@ -163,13 +190,17 @@ class Records:
     def config(self) -> dict:
         return read_json(self.home / "config.json", {})
 
-    def calls(self, parent: dict | None = None, *, skip_unreadable: bool = False):
+    def calls(self, parent: dict | None = None, *, skip_unreadable: bool = False,
+              on_error: Callable[[Path, Exception], None] | None = None):
+        """Optional history scans can report and skip a bad task without hiding direct read errors."""
         for path in sorted((self.home / "calls").glob("call_*")):
             try:
-                task = read_json(path / "task.json")
-            except PermissionError:
+                _, task = self._read_task(path.name)
+            except (OSError, ValueError, SwarmError) as error:
                 if not skip_unreadable:
                     raise
+                if on_error is not None:
+                    on_error(path / "task.json", error)
                 continue
-            if task and (parent is None or task.get("parent") == parent):
+            if task is not None and (parent is None or task.get("parent") == parent):
                 yield path, task

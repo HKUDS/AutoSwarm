@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from autoswarm import platform
-from autoswarm.records import data_home, read_json
+from autoswarm.records import Records, data_home, read_json
 from autoswarm.capture import settings
 from . import native_calls
 from .streams import page
@@ -56,6 +56,9 @@ class Scanner:
         self.streams = {}
         self.native = {}
 
+    def _warn(self, path, error):
+        self.warnings.append({"path": str(path), "message": str(error)})
+
     def load(self, path):
         try:
             value = read_json(path)
@@ -63,7 +66,7 @@ class Scanner:
                 raise ValueError("Expected a JSON object")
             return value
         except (OSError, ValueError) as error:
-            self.warnings.append({"path": str(path), "message": str(error)})
+            self._warn(path, error)
             return None
 
     def scan(self):
@@ -74,10 +77,7 @@ class Scanner:
             record = self.load(path)
             if record:
                 agents[path.parent.name] = record
-        for directory in sorted((self.home / "calls").glob("call_*")):
-            task = self.load(directory / "task.json")
-            if not task:
-                continue
+        for directory, task in Records(self.home).calls(skip_unreadable=True, on_error=self._warn):
             cid = directory.name
             handle = self.load(directory / "handle.json") or {}
             result = self.load(directory / "result.json")
