@@ -173,7 +173,7 @@ function traceView(nodes) {
       const verdict = r.decision ? `${t(DECISIONS[r.decision.decision] || '已处理')} · ${r.decision.actor === 'user' ? t('你') : t('上级 Agent')}` : r.pending ? t('等待决定') : t('已结束');
       return `<li>${icon('flag')}<span>${escape(describeRequest(r.request).title)}</span><em>${escape(verdict)}</em></li>`;
     }).join('');
-    const process = processView(call, stream, true, 0, { markdown, keyPrefix: 'trace' });  // Expanded here, independent of the 对话 tab.
+    const process = processView(call, stream, true, limits.get(call.id) || 0, { markdown, keyPrefix: 'trace' });
     return `<section class="trace-call" id="trace-${escape(call.id)}"><div class="trace-head">${logo(call.task.provider)}<strong>${escape(providers[call.task.provider] || call.task.provider)}</strong><span class="role-tag">${t(role)}</span>${role === '子任务' ? `<span class="trace-name">${escape(node.name)}</span>` : ''}<span class="trace-meta">${escape(stamp(call.task.created_at))}${call.result ? ` · ${t('用时 {time}', { time: escape(elapsed(call)) })}` : ''} · ${t(state)}</span></div>${call.task.message_only ? '' : `<p class="trace-prompt" title="${escape(call.task.prompt)}">${escape(firstLine(call.task.prompt))}</p>`}${process || `<p class="trace-empty">${t('这一轮没有过程记录')}</p>`}${requests ? `<ul class="trace-decisions">${requests}</ul>` : ''}</section>`;
   }).join('')}</div>`;
 }
@@ -996,6 +996,7 @@ document.addEventListener('click', async event => {
   if (link) { event.preventDefault(); await preview.open(link.getAttribute('href') ?? link.dataset.path, linkBase(link), { here: !!link.closest('#preview') }); return; }
   if (!button) return;
   try {
+    if (button.dataset.history) { await pageStream(button); return; }
     if (button.dataset.tab) { tabs.set(tabKey(), button.dataset.tab); render(); if (!assistantChat(shownPage)) document.querySelector('.conversation-scroll')?.scrollTo(0, 0); return; }
     if (button.dataset.trace) {
       tabs.set(tabKey(), 'trace'); render();
@@ -1326,7 +1327,9 @@ async function readStream(id, before) {
     streamCache.set(id, combine(streamCache.get(id), result, before !== undefined));
     loaded.add(id); render();
   } catch (failure) {
-    if (epoch === streamEpoch && home === data.home) { loaded.add(id); streamCache.set(id, {events:[],available:false,warning:failure.message}); render(); }
+    if (home !== data.home || epoch !== streamEpoch) return;
+    if (before !== undefined) { showToast(failure.message); return; }
+    loaded.add(id); streamCache.set(id, {events:[],available:false,warning:failure.message}); render();
   }
   finally { if (epoch === streamEpoch) reading.delete(id); }
 }
@@ -1366,7 +1369,10 @@ async function paginate(event) {
   const older = pane.scrollTop <= 60;
   const newer = pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 60;
   const edge = event.direction > 0 ? (newer ? pane.querySelector('[data-newer]') : null) : (older ? pane.querySelector('[data-history]') : null) || (newer ? pane.querySelector('[data-newer]') : null);
-  if (!edge) return;
+  if (edge) await pageStream(edge, pane);
+}
+async function pageStream(edge, pane) {
+  if (paging) return;
   const towardOlder = !!edge.dataset.history;
   const id = edge.dataset.history || edge.dataset.newer;
   if (reading.has(id)) return;
@@ -1380,7 +1386,7 @@ async function paginate(event) {
     if (count(stream) > offset + 80) limits.set(id, offset + 80);
   } else limits.set(id, Math.max(0, offset - 80));
   render();
-  const next = document.querySelector(pane.matches('.dock-body') ? '.dock-body' : '.conversation-scroll');
+  const next = pane && document.querySelector(pane.matches('.dock-body') ? '.dock-body' : '.conversation-scroll');
   if (next) next.scrollTop = towardOlder ? 61 : Math.max(0,next.scrollHeight-next.clientHeight-61);
   setTimeout(() => { paging = false; }, 100);
 }

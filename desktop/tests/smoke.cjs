@@ -74,6 +74,15 @@ function write(relative, value) {
     await page.locator('aside [data-session="call_aa"]').waitFor();
     await page.locator('aside [data-session="call_aa"]').click();
     await page.waitForSelector('.working-line .state.running');
+    // A full page with no visible steps has no scrollbar. Click through to the earlier live file content.
+    const livePath = path.join(home, 'calls/call_aa/live.jsonl');
+    const earlier = {method: 'item/started', params: {item: {id: 'before-large', type: 'commandExecution', command: '读取更早的文件', status: 'inProgress'}}};
+    fs.writeFileSync(livePath, JSON.stringify(earlier) + '\n' + JSON.stringify({output: 'x'.repeat(512 * 1024)}) + '\n');
+    await page.locator('.process-stream .stream-fallback').filter({hasText: '单条事件超过读取窗口'}).waitFor();
+    await page.locator('button[data-history="call_aa"]').click();
+    await page.waitForFunction(() => document.querySelector('.process-stream')?.textContent.includes('读取更早的文件'));
+    assert.equal(await page.locator('[data-history="call_aa"]').count(), 0);
+    fs.unlinkSync(livePath);
     write('calls/call_aa/events.jsonl', null);
     const eventPath = path.join(home, 'calls/call_aa/events.jsonl');
     fs.writeFileSync(eventPath, JSON.stringify({method:'item/started',params:{item:{id:'tool-live',type:'commandExecution',command:'读取测试文件',status:'inProgress'}}})+'\n');

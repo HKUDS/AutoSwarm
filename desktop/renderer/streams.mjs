@@ -24,10 +24,15 @@ export function turns(events) {
   return result;
 }
 export function combine(old, incoming, older = false) {
-  if (!old || (!older && incoming.size < old.size)) return { ...incoming };
+  if (!old) return { ...incoming };
+  // A live page can arrive after completion, when the native record has replaced the temporary file.
+  if (older && (incoming.source !== old.source || incoming.available === false)) return old;
+  if (!older && (incoming.source !== old.source || incoming.size < old.size)) return { ...incoming };
+  // A burst larger than a window can leave unread bytes between two snapshots.
+  const before = !older && incoming.before > old.size ? incoming.before : Math.min(old.before ?? 0, incoming.before ?? 0);
   const rows = new Map((old.events || []).filter(e => older || Number(e.seq.split(':')[0]) < incoming.before).map(e => [e.seq, e]));
   for (const event of incoming.events || []) rows.set(event.seq, event);
-  return { ...incoming, before: Math.min(old.before ?? 0, incoming.before ?? 0), size: Math.max(old.size || 0, incoming.size || 0), events: [...rows.values()].sort((a, b) => Number(a.seq.split(':')[0]) - Number(b.seq.split(':')[0]) || Number(a.seq.split(':')[1]) - Number(b.seq.split(':')[1])) };
+  return { ...incoming, before, size: Math.max(old.size || 0, incoming.size || 0), events: [...rows.values()].sort((a, b) => Number(a.seq.split(':')[0]) - Number(b.seq.split(':')[0]) || Number(a.seq.split(':')[1]) - Number(b.seq.split(':')[1])) };
 }
 export function activity(stream) {
   const items = turns(stream?.events || []).flatMap(t => t.items);

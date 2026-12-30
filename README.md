@@ -62,13 +62,14 @@ Give AutoSwarm a task once. It unifies all your agents into one coordinated team
 
 ## 📰 News
 
+- **2026-12-30** 🛠️ **[Desk event history](https://github.com/HKUDS/AutoSwarm/pull/103)** — The source build keeps complete events at page boundaries and lets you load earlier steps past an oversized event, even while a task is running.
 - **2026-12-29** 🛠️ **[Task history fix](https://github.com/HKUDS/AutoSwarm/pull/102)** — The source build skips damaged task records when listing calls or checking approvals. Opening a damaged record still reports the error.
 - **2026-12-28** 📎 **[Attachment fix](https://github.com/HKUDS/AutoSwarm/pull/101)** — The source build now preserves all files when attachment names collide and cleans up incomplete batches after a copy error.
-- **2026-12-24** 🖥️ **[Desk 0.1.3](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.3)** — Desk for Windows and macOS now finds projects across 14 agents, adds Antigravity, and fixes Codex shutdown delays.
 
 <details>
 <summary>Earlier news</summary>
 
+- **2026-12-24** 🖥️ **[Desk 0.1.3](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.3)** — Desk for Windows and macOS now finds projects across 14 agents, adds Antigravity, and fixes Codex shutdown delays.
 - **2026-12-23** 📂 **[Projects from 14 agents](https://github.com/HKUDS/AutoSwarm/pull/95)** — Desk finds local projects from agents including Antigravity. Browse six at first, show 12 more at a time, or search the full list to start a new session.
 - **2026-12-21** 🛠️ **[Codex shutdown fix](https://github.com/HKUDS/AutoSwarm/pull/96)** — If Codex stays open for five seconds after its final reply, AutoSwarm stops it and keeps the result. Unexpected nonzero exits still count as failures.
 - **2026-12-18** 💬 **[Resume past conversations](https://github.com/HKUDS/AutoSwarm/pull/99)** — The AutoSwarm Skill now guides agents to find conversations by project and title or ID, then resume them using native tools.

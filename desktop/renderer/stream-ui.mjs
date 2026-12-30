@@ -27,12 +27,15 @@ export function processView(call, stream, full = false, offset = 0, options = {}
   if (stream?.missing && !stream.available) return `<div class="stream-fallback is-missing">${esc(t('未找到 {agent} 自己的会话记录（可能已被它清理），最终回复仍保留。', { agent: providers[call.task?.provider] || call.task?.provider || 'Agent' }))}</div>`;
   if (!stream || stream.lazy) return stream?.available ? `<div class="stream-fallback">${t('正在读取对话…')}</div>` : '';
   const groups = turns(stream.events || []);
-  if (!groups.length) return '';
+  // A single oversized event can fill the entire page. Keep navigation usable even without a scrollbar.
+  const warning = stream.available && stream.warning ? `<div class="stream-fallback" role="status">${esc(t(stream.warning))}</div>` : '';
+  if (!groups.length && !warning && !(stream.before > 0)) return '';
   const canonical = groups.findLastIndex(group => group.items.some(item => item.final));
   const visible = windowTurns(groups, offset);
   const earlier = stream.before > 0 || groups.reduce((n, group) => n + group.items.length, 0) > offset + 80;
   const reply = options.markdown || (text => `<p>${esc(text)}</p>`);
-  return `<section class="process-stream">${earlier ? `<div class="history-edge" data-history="${esc(call.id)}">${t('向上滚动载入更早的过程')}</div>` : ''}${visible.map(group => {
+  const history = earlier ? `<div class="history-edge"><button type="button" class="text-button" data-history="${esc(call.id)}">${t('载入更早的过程')}</button></div>` : '';
+  return `<section class="process-stream">${warning}${history}${visible.map(group => {
     const original = groups[group.index];
     // The canonical final message is replaced by result.json, which is authoritative.
     const replaced = group.index === canonical && call.result?.content;

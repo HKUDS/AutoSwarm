@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from autoswarm import platform
 from autoswarm.desk.watch import Scanner, diff
@@ -110,6 +111,38 @@ class DeskTests(unittest.TestCase):
         value = json.loads(run.stdout)
         self.assertEqual(value['event'], 'snapshot')
         self.assertEqual(value['data']['calls']['call_01']['task']['prompt'], '测试')
+
+    def test_history_command_pages_the_live_stream_and_ignores_it_after_completion(self):
+        from autoswarm.desk.streams import PAGE_BYTES
+
+        def history(before):
+            run = subprocess.run([sys.executable, '-m', 'autoswarm.desk.watch', '--home', str(self.home),
+                                  '--events', 'call_01', '--before', str(before)],
+                                 capture_output=True, encoding='utf8', check=True)
+            return json.loads(run.stdout)
+
+        def message(text):
+            return (json.dumps({'method': 'item/completed', 'params': {
+                'item': {'type': 'agentMessage', 'text': text}}}) + '\n').encode()
+
+        live = self.directory / 'live.jsonl'
+        live.write_bytes(message('earlier') + message('x' * PAGE_BYTES))
+        with patch('autoswarm.desk.watch.runner_alive', return_value=True):
+            latest = Scanner(self.home).scan()['calls']['call_01']['stream']
+        self.assertEqual(latest['source'], 'live')
+        self.assertIn('warning', latest)
+        self.assertEqual(latest['events'], [])
+        prior = history(latest['before'])
+        self.assertEqual(prior['source'], 'live')
+        self.assertEqual(prior['before'], 0)
+        self.assertEqual([event['text'] for event in prior['events']], ['earlier'])
+
+        kept = self.directory / 'events.jsonl'
+        kept.write_bytes(message('kept'))
+        self.assertEqual(history(kept.stat().st_size)['events'][0]['text'], 'kept')
+        kept.unlink()
+        write_json(self.directory / 'result.json', {'outcome': 'completed'})
+        self.assertFalse(history(latest['before'])['available'])
 
 
 if __name__ == '__main__':

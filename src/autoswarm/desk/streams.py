@@ -17,11 +17,12 @@ def page(directory, provider, session=None, before=None, name="events.jsonl"):
             size = stream.tell()
             end = min(size, before) if before is not None else size
             start = max(0, end - PAGE_BYTES)
-            stream.seek(start)
+            stream.seek(max(0, start - 1))
+            partial = start > 0 and stream.read(1) != b"\n"
             chunk = stream.read(end - start)
-        if start:
+        if partial:
             first = chunk.find(b"\n")
-            if first < 0:
+            if first < 0 or first + 1 == len(chunk):
                 return {"events": [], "before": start, "size": size, "available": True, "warning": "单条事件超过读取窗口，可在记录文件中查看。"}
             start += first + 1
             chunk = chunk[first + 1:]

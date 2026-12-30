@@ -49,6 +49,21 @@ def runner_alive(directory: Path, handle: dict) -> bool:
                 platform.identity(handle["pid"]) == handle["identity"])
 
 
+def _stream_name(directory: Path, finished: bool) -> str:
+    """Use the same byte offsets for the watcher's latest page and earlier pages."""
+    if not finished and not (directory / "events.jsonl").exists() and (directory / "live.jsonl").exists():
+        return "live.jsonl"
+    return "events.jsonl"
+
+
+def _stream_page(directory, task, handle, name, before=None):
+    session = handle.get("native_session_id") or task.get("native_session_id")
+    value = page(directory, task.get("provider"), session, before, name=name)
+    if name == "live.jsonl":
+        value["source"] = "live"
+    return value
+
+
 class Scanner:
     def __init__(self, home):
         self.home = data_home(home)
@@ -94,20 +109,17 @@ class Scanner:
             calls[cid] = {"id": cid, "agent_id": task.get("agent_id", cid),
                           "task": task, "handle": handle, "result": result,
                           "state": state, "directory": str(directory)}
-            event_path, name = directory / "events.jsonl", "events.jsonl"
-            # A running Claude Code / Codex / Cursor call streams into a temporary live.jsonl.
-            if result is None and not event_path.exists() and (directory / "live.jsonl").exists():
-                event_path, name = directory / "live.jsonl", "live.jsonl"
+            name = _stream_name(directory, result is not None)
+            event_path = directory / name
             if alive or cid in self.streams:
                 try:
                     stat = event_path.stat()
-                    signature = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+                    signature = (name, stat.st_mtime_ns, stat.st_size, stat.st_ino)
                 except OSError:
                     signature = None
                 old = self.streams.get(cid)
                 if old is None or old[0] != signature:
-                    self.streams[cid] = (signature, {**page(directory, task.get("provider"), handle.get("native_session_id") or task.get("native_session_id"), name=name),
-                                                     **({"source": "live"} if name == "live.jsonl" else {})})
+                    self.streams[cid] = (signature, _stream_page(directory, task, handle, name))
                 calls[cid]["stream"] = self.streams[cid][1]
             else:
                 calls[cid]["stream"] = {"available": event_path.is_file(), "lazy": True}
@@ -250,14 +262,17 @@ def main():
                 raise SystemExit("invalid agent id")
             print(json.dumps(agent_conversation(data_home(args.home), args.native), ensure_ascii=False))
         elif args.events:
-            from autoswarm.records import Records
             records = Records(args.home)
             directory, task = records.require(args.events)
             handle = read_json(directory / "handle.json", {})
-            # The agent's own record first (whole call, no earlier pages); the captured copy as fallback.
-            value = native_calls.page(args.events, native_calls.load_calls(records.home)) if args.before is None else None
+            name = _stream_name(directory, (directory / "result.json").exists())
+            # Native records cover the whole call. A byte cursor belongs only to a JSONL stream.
+            value = None
+            if args.before is None:
+                value = native_calls.page(args.events, native_calls.load_calls(records.home))
             if not value or not value.get("available"):
-                captured = page(directory, task.get("provider"), handle.get("native_session_id") or task.get("native_session_id"), max(0, args.before) if args.before is not None else None)
+                before = max(0, args.before) if args.before is not None else None
+                captured = _stream_page(directory, task, handle, name, before)
                 value = captured if captured.get("available") or not value else {**captured, "missing": value.get("missing")}
             print(json.dumps(value, ensure_ascii=False))
         else:

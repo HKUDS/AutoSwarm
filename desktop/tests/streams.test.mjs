@@ -18,6 +18,31 @@ test('history pages deduplicate and truncation resets',()=>{
   assert.equal(combine(combined,latest).events.length,2);
   assert.equal(combine(combined,{before:0,size:10,events:[]}).events.length,0);
 });
+test('an empty page can still show a warning and load earlier steps', () => {
+  const call = {id: 'call_01'};
+  const page = {available: true, events: [], before: 123, warning: '单条事件超过读取窗口，可在记录文件中查看。'};
+  const html = processView(call, page);
+  assert.match(html, /单条事件超过读取窗口/);
+  assert.match(html, /<button [^>]*data-history="call_01"/);
+  assert.match(processView(call, {...page, warning: undefined}), /data-history/);
+  assert.doesNotMatch(processView(call, {...page, before: 0}), /data-history/);
+  assert.equal(processView(call, {available: true, events: [], before: 0}), '');
+  assert.doesNotMatch(processView(call, {...page, warning: '<b>unsafe</b>'}), /<b>/);
+  setLanguage('en');
+  try {
+    assert.match(processView(call, page), /too large to display.*Load earlier steps/);
+  } finally { setLanguage('zh'); }
+});
+test('older live pages must not overwrite a finished native record', () => {
+  const live = {source: 'live', available: true, before: 40, size: 60, events: []};
+  assert.deepEqual(combine({...live, before: 0, size: 0}, live), live);
+  const earlier = {...live, before: 0, events: [{seq: '0:0', kind: 'message', text: 'earlier'}]};
+  assert.equal(combine({...earlier, size: 10}, live).before, 40);
+  const finished = {source: 'native', available: true, before: 0, size: 1, events: [{seq: '0:0', kind: 'message', text: 'final'}]};
+  assert.deepEqual(combine(live, earlier, true), earlier);
+  assert.deepEqual(combine(finished, earlier, true), finished);
+  assert.deepEqual(combine(live, {available: false, before: 0, size: 0, events: []}, true), live);
+});
 test('multiple blocks on the same native line preserve numeric order',()=>{
   const events=Array.from({length:12},(_,i)=>({seq:`10:${i}`,kind:'message',text:String(i)}));
   const merged=combine({before:0,size:100,events:[]},{before:0,size:100,events});
