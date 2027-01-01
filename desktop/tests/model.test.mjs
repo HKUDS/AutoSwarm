@@ -39,6 +39,28 @@ test('nested agents, pending requests and final results remain in their sessions
   assert.equal(root.counts.waiting, 2);
   assert.equal(root.counts.completed, 1);
 });
+
+test('an interrupted descendant ends with its session without counting as returned', () => {
+  const data = createDemo();
+  data.requests = {};
+  for (const id of ['call_01', 'call_02', 'call_03', 'call_04', 'call_06']) {
+    Object.assign(data.calls[id], { state: 'completed', result: data.calls.call_05.result });
+  }
+  const session = () => project(data).nodes.get('call_01');
+  assert.equal(session().done, false, 'the nested worker is still running');
+  data.calls.call_07.state = 'interrupted';
+  const ended = session();
+  assert.equal(ended.done, true);
+  assert.equal(ended.counts.interrupted, 1);
+  assert.equal(ended.counts.completed, 6);
+
+  data.native_conversations = { call_01: { busy: true } };
+  assert.equal(session().done, false, 'the native conversation is still busy');
+  data.native_conversations.call_01.busy = false;
+  data.requests['call_07/approval'] = { call_id: 'call_07', pending: true, request: { user_required: true } };
+  assert.equal(session().done, false, 'an outstanding decision keeps the session active');
+});
+
 test('resume retains the agent and children even if ownership references an older call', () => {
   const data = createDemo();
   data.calls.call_10 = structuredClone(data.calls.call_01);

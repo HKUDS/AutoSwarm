@@ -47,6 +47,12 @@ test('running tool-only streams still have a collapsed inspection entry', () => 
   assert.doesNotMatch(html,/<details[^>]*\sopen/);
 });
 
+test('an interrupted worker with no events is not waiting for more progress', () => {
+  const worker = node({ state: 'interrupted', latest: { state: 'interrupted', result: null } });
+  assert.equal(workerStatus(worker).label, '已中断');
+  assert.match(workerPreview(worker, { events: [] }), /未收到最终结果/);
+});
+
 test('human approvals and questions have distinct labels without inventing review state', () => {
   const approval={pending:true,needsUser:true,request:{kind:'approval_required'}};
   const question={pending:true,needsUser:true,request:{kind:'interaction_required'}};

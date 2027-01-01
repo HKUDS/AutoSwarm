@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarize, triggers, trayText } from '../electron/attention.mjs';
+import { summarize, occurrences, triggers, trayText } from '../electron/attention.mjs';
 import i18n from '../electron/i18n.cjs';
 import { setLanguage } from '../renderer/i18n.mjs';
 
@@ -56,6 +56,18 @@ test('a session that returns notifies completion; a failed worker notifies failu
   assert.deepEqual(triggers(before, endedWithFailure).map(e => e.title), ['会话已结束，有失败'], 'one notification for the whole session');
   const stopped = summarize(snapshot([call('m', { outcome: 'cancelled' }), worker('running', 'cancelled')]));
   assert.deepEqual(triggers(before, stopped), [], 'the user stopped it; no notification');
+});
+
+test('an interruption ends a session without firing completion notifications or rules', () => {
+  const before = summarize(snapshot([call('m'), call('w', { owner: id('m') })]));
+  const after = summarize(snapshot([call('m', { outcome: 'completed' }), call('w', { owner: id('m'), state: 'interrupted' })]));
+  assert.equal(after.sessions[0].done, true);
+  assert.deepEqual(occurrences(before, after), []);
+  const interruptedMain = summarize(snapshot([call('m', { state: 'interrupted' })]));
+  assert.equal(interruptedMain.sessions[0].done, true);
+  assert.deepEqual(occurrences(before, interruptedMain), []);
+  const failedWorker = summarize(snapshot([call('m', { state: 'interrupted' }), call('w', { owner: id('m'), outcome: 'failed' })]));
+  assert.deepEqual(occurrences(before, failedWorker).map(e => [e.on, e.target.worker]), [['failed', id('w')]]);
 });
 
 test('a session that starts and finishes between two frames still notifies', () => {

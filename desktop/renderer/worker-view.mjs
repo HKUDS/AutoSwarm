@@ -165,6 +165,7 @@ export function workerPreview(node, stream, messages = []) {
   const showCurrent = ['running', 'waiting', 'approval', 'question', 'delegated'].includes(current.kind);
   const currentRow = showCurrent ? `<div class="compact-event compact-current ${esc(current.kind)}"><span class="compact-time">${t('现在')}</span><div class="compact-body"><p class="compact-current-line"><span class="compact-current-dot" aria-hidden="true"></span><strong>${esc(current.label)}</strong><span>${esc(current.activity)}</span></p>${trailingTools}</div></div>` : trailingTools ? `<div class="compact-event">${timeLabel(null)}<div class="compact-body">${trailingTools}</div></div>` : '';
   const task = text(call.task?.prompt);
-  const missing = !body && !peerRows && !currentRow ? `<p class="compact-empty">${call.result ? t('本轮未返回文本内容。') : stream?.lazy ? t('正在读取过程记录…') : t('等待 Agent 返回进展。')}</p>` : '';
+  const missing = !body && !peerRows && !currentRow ? `<p class="compact-empty">${call.result ? t('本轮未返回文本内容。')
+    : stream?.lazy ? t('正在读取过程记录…') : current.kind === 'interrupted' ? esc(current.activity) : t('等待 Agent 返回进展。')}</p>` : '';
   return `<div class="worker-preview">${rows.length > 3 ? `<p class="compact-omitted">${t('最近 3 段关键内容 · 完整过程可在全屏中查看')}</p>` : ''}${body}${peerRows}${peers.length > 2 ? `<p class="compact-omitted">${t('另有 {count} 条协作消息，可在全屏中查看', { count: peers.length - 2 })}</p>` : ''}${currentRow}${missing}${task ? `<details class="compact-task" data-key="worker-task-${esc(node.id)}"><summary>${t('任务说明')}</summary><div class="compact-original-text">${esc(task)}</div></details>` : ''}</div>`;
 }

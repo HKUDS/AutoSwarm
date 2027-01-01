@@ -1,6 +1,6 @@
 import { marked } from '../node_modules/marked/lib/marked.esm.js';
 import DOMPurify from '../node_modules/dompurify/dist/purify.es.mjs';
-import { project, providers, labels, count, taskTitle, logoFile } from './model.mjs';
+import { project, providers, labels, isFinished, count, taskTitle, logoFile } from './model.mjs';
 import { createDemo } from '../electron/sample.mjs';
 import { combine, activity, turns } from './streams.mjs';
 import { processView } from './stream-ui.mjs';
@@ -33,7 +33,7 @@ const detail = document.querySelector('#detail');
 let data = { calls: {}, agents: {}, requests: {}, messages: {}, warnings: [] }, view = project(data);
 let selected = null, overview = true, expanded = new Set(), search = '', collapsed = false, assistantDockClosed = false;
 const dockState = new Map();
-const dockIsClosed = s => dockState.has(s.id) ? dockState.get(s.id) : s.members.filter(n => s.external || n.id !== s.id).every(n => ['completed','failed','cancelled'].includes(n.state));
+const dockIsClosed = s => dockState.has(s.id) ? dockState.get(s.id) : s.members.filter(n => s.external || n.id !== s.id).every(isFinished);
 let workerId = null, streamCache = new Map(), limits = new Map(), reading = new Set(), loaded = new Set(), lastHome, streamEpoch = 0, paging = false, userScrolling = 0;
 let assistantSettings = {}, assistantDraft = '', assistantSubmitting = false, assistantError = '';
 const assistantDrafts = new Map(), questionDrafts = new Map();
@@ -371,11 +371,16 @@ const badge = (state, label = t(labels[state] || state), kind = state) => {
   return `<span class="state ${escape(state)}">${state === 'running' ? '<span class="state-dot"></span>' : `<span class="state-symbol">${icon(symbol || 'clock')}</span>`}${escape(t(label))}</span>`;
 };
 const current = () => view.sessions.find(s => s.id === selected);
-const summary = counts => `${counts.running ? `<span class="blue">${t('{count} 运行', { count: counts.running })}</span>` : ''}${counts.waiting ? `<span class="amber">${t('{count} 等你', { count: counts.waiting })}</span>` : ''}${counts.completed ? `<span>${t('{count} 已返回', { count: counts.completed })}</span>` : ''}`;
+const summary = counts => [
+  counts.running && `<span class="blue">${t('{count} 运行', { count: counts.running })}</span>`,
+  counts.waiting && `<span class="amber">${t('{count} 等你', { count: counts.waiting })}</span>`,
+  counts.interrupted && `<span>${t('{count} 个已中断', { count: counts.interrupted })}</span>`,
+  counts.completed && `<span>${t('{count} 已返回', { count: counts.completed })}</span>`
+].filter(Boolean).join('');
 function sessionSummary(session) {
   const workers = session.members.filter(n => session.external || n.id !== session.id);
   if(session.native?.busy && !workers.some(n=>['running','waiting'].includes(n.state)))return `<span class="blue">${t('主控处理中')}</span>`;
-  if (workers.length) return summary(count(workers));
+  if (workers.length && !(session.done && session.state === 'interrupted')) return summary(count(workers));
   return `<span class="${session.state === 'running' ? 'blue' : session.state === 'waiting' ? 'amber' : ''}">${t('主控{state}', { state: escape(t(labels[session.state] || session.state || '准备中')) })}</span>`;
 }
 let themeChoice = (() => { try { return localStorage.getItem('autoswarm-desk-theme') || 'system'; } catch { return 'system'; } })();
@@ -734,7 +739,7 @@ function handoffs(call) {
     if (s && !found.has(s.id)) found.set(s.id, { s, verb: '转给会话', note: m.message.content });
   }
   if (!found.size) return '';
-  return `<div class="handoff-cards">${[...found.values()].map(({ s, verb, note }) => `<button class="handoff-card" data-session="${escape(s.id)}">${logo(s.provider)}<span class="handoff-copy"><small>${t(verb)} · ${escape(providers[s.provider] || s.provider)}</small><strong>${escape(s.name)}</strong>${note ? `<em>${escape(String(note).slice(0, 90))}</em>` : ''}</span><span class="handoff-state">${s.done ? t('已完成') : sessionSummary(s)}</span>${icon('chevron')}</button>`).join('')}</div>`;
+  return `<div class="handoff-cards">${[...found.values()].map(({ s, verb, note }) => `<button class="handoff-card" data-session="${escape(s.id)}">${logo(s.provider)}<span class="handoff-copy"><small>${t(verb)} · ${escape(providers[s.provider] || s.provider)}</small><strong>${escape(s.name)}</strong>${note ? `<em>${escape(String(note).slice(0, 90))}</em>` : ''}</span><span class="handoff-state">${s.done && !s.counts.interrupted ? t('已完成') : sessionSummary(s)}</span>${icon('chevron')}</button>`).join('')}</div>`;
 }
 function messagesFor(members) {
   const ids = new Set(members.map(n => n.id));
@@ -795,9 +800,17 @@ function sessionPage(s) {
   const requests = s.members.flatMap(n => n.requests).filter(r => r.pending);
   const children = s.children;
   const allChildren = s.members.filter(n => s.external || n.id !== s.id);
-  const closed = dockIsClosed(s), halted = allChildren.filter(n => n.state === 'cancelled').length, finished = allChildren.filter(n => ['completed','failed','cancelled'].includes(n.state)).length, live = allChildren.some(n => ['running','waiting','delegated'].includes(n.state));
+  const closed = dockIsClosed(s), counts = count(allChildren), finished = allChildren.every(isFinished);
+  const halted = allChildren.filter(n => n.state === 'cancelled').length;
+  const live = allChildren.some(n => ['running','waiting','delegated'].includes(n.state));
+  const totals = { done: counts.total, total: counts.total };
+  const description = !finished ? t('派给 {count} 个 Agent 并行', { count: counts.total })
+    : halted || counts.interrupted ? [t('{done}/{total} 已结束', totals),
+        halted && t('{count} 个已停止', { count: halted }),
+        counts.interrupted && t('{count} 个已中断', { count: counts.interrupted })].filter(Boolean).join(' · ')
+    : `${icon('check')}${t('{done}/{total} 已返回', totals)}`;
   const dialogue = tabOf() === 'trace' ? traceView(s.external ? s.members : [s, ...s.members.filter(n => n.id !== s.id)]) : s.external ? nativeConversation(s) + userMail(s) : conversation(s);
-  return `<div class="conversation-scroll"><div class="reading-column">${dialogue || `<div class="conversation-start">${logo(s.provider)}<h2>${escape(s.name)}</h2><p>${t('给 {agent} 发消息，继续这项工作。', { agent: escape(providers[s.provider] || s.provider) })}</p></div>`}${tabOf() === 'trace' ? '' : requests.map(requestCard).join('')}</div></div><div class="bottom-area">${allChildren.length ? `<section class="task-dock ${closed ? 'is-closed' : ''}"><button class="dock-heading" data-action="dock" aria-expanded="${!closed}"><span><strong>${t('子任务')}</strong><span class="dock-description">${finished === allChildren.length ? (halted ? t('{done}/{total} 已结束 · {stopped} 个已停止', { done: finished, total: allChildren.length, stopped: halted }) : `${icon('check')}${t('{done}/{total} 已返回', { done: finished, total: allChildren.length })}`) : t('派给 {count} 个 Agent 并行', { count: allChildren.length })}</span></span><span class="dock-counts">${finished === allChildren.length ? '' : summary(count(allChildren))}${live ? `<span class="live-label">${isDemo ? t('示例') : t('实时')}</span>` : ''}<span class="chevron dock-collapse">${icon('down')}</span></span></button>${!closed ? `<div class="dock-body">${children.map((n,i) => workerRow(n,0,String(i+1))).join('')}</div>` : ''}</section>` : ''}${composer(s)}${statsLine(s.external ? null : s)}</div>`;
+  return `<div class="conversation-scroll"><div class="reading-column">${dialogue || `<div class="conversation-start">${logo(s.provider)}<h2>${escape(s.name)}</h2><p>${t('给 {agent} 发消息，继续这项工作。', { agent: escape(providers[s.provider] || s.provider) })}</p></div>`}${tabOf() === 'trace' ? '' : requests.map(requestCard).join('')}</div></div><div class="bottom-area">${allChildren.length ? `<section class="task-dock ${closed ? 'is-closed' : ''}"><button class="dock-heading" data-action="dock" aria-expanded="${!closed}"><span><strong>${t('子任务')}</strong><span class="dock-description">${description}</span></span><span class="dock-counts">${finished ? '' : summary(counts)}${live ? `<span class="live-label">${isDemo ? t('示例') : t('实时')}</span>` : ''}<span class="chevron dock-collapse">${icon('down')}</span></span></button>${!closed ? `<div class="dock-body">${children.map((n,i) => workerRow(n,0,String(i+1))).join('')}</div>` : ''}</section>` : ''}${composer(s)}${statsLine(s.external ? null : s)}</div>`;
 }
 
 function workerRow(node, depth, number) {
@@ -813,7 +826,7 @@ function sessionDock(sessions, waiting) {
   const time = value => value ? new Date(value).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '—';
   const row = s => { const workers = s.external ? s.members.length : s.members.length - 1; return `<button class="session-row" data-session="${escape(s.id)}"><span class="session-row-name">${escape(s.name)}</span><span class="session-row-owner">${logo(s.provider)}<span>${escape(providers[s.provider] || s.provider)}</span></span><span class="session-progress">${workers > 0 ? `<span class="muted-count">${t('{count} 个子任务', { count: workers })}</span>` : ''}${sessionSummary(s)}</span><span class="session-row-time">${escape(time(s.updated))}</span><span class="worker-chevron">${icon('chevron')}</span></button>`; };
   if (!sessions.length) return `<section class="task-dock assistant-session-dock"><div class="dock-heading static"><span><strong>${t('会话')}</strong><span class="dock-description">${t('私人助理创建的主会话会出现在这里')}</span></span></div></section>`;
-  return `<section class="task-dock assistant-session-dock"><button class="dock-heading" data-action="assistant-dock" aria-expanded="${!assistantDockClosed}"><span><strong>${t('会话')}</strong><span class="dock-description">${t('{count} 个进行中', { count: active.length })}</span></span><span class="dock-counts">${waiting ? `<span class="amber">${t('{count} 件等你', { count: waiting })}</span>` : ''}<span class="live-label">${isDemo ? t('示例') : t('实时')}</span><span class="chevron dock-collapse">${icon('down')}</span></span></button>${!assistantDockClosed ? `<div class="dock-body"><div class="session-row session-row-head" aria-hidden="true"><span>${t('会话')}</span><span>${t('主控')}</span><span>${t('进展')}</span><span>${t('更新')}</span><span></span></div>${active.map(row).join('')}${done.length ? `<details class="done-sessions" data-key="done-sessions"><summary>${icon('chevron')}${t('已完成的会话 · {count}', { count: done.length })}</summary>${done.map(row).join('')}</details>` : ''}</div>` : ''}</section>`;
+  return `<section class="task-dock assistant-session-dock"><button class="dock-heading" data-action="assistant-dock" aria-expanded="${!assistantDockClosed}"><span><strong>${t('会话')}</strong><span class="dock-description">${t('{count} 个进行中', { count: active.length })}</span></span><span class="dock-counts">${waiting ? `<span class="amber">${t('{count} 件等你', { count: waiting })}</span>` : ''}<span class="live-label">${isDemo ? t('示例') : t('实时')}</span><span class="chevron dock-collapse">${icon('down')}</span></span></button>${!assistantDockClosed ? `<div class="dock-body"><div class="session-row session-row-head" aria-hidden="true"><span>${t('会话')}</span><span>${t('主控')}</span><span>${t('进展')}</span><span>${t('更新')}</span><span></span></div>${active.map(row).join('')}${done.length ? `<details class="done-sessions" data-key="done-sessions"><summary>${icon('chevron')}${t('已结束的会话 · {count}', { count: done.length })}</summary>${done.map(row).join('')}</details>` : ''}</div>` : ''}</section>`;
 }
 function overviewPage() {
   const requests = [...view.nodes.values()].flatMap(n => n.requests).filter(r => r.needsUser);

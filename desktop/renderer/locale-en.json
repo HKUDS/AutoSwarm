@@ -62,6 +62,8 @@
     "{count} sessions · live"
   ],
   "{count} 个失败": "{count} failed",
+  "{count} 个已中断": "{count} interrupted",
+  "{count} 个已停止": "{count} stopped",
   "{count} 个子任务": [
     "{count} subtask",
     "{count} subtasks"
@@ -133,7 +135,7 @@
     "{count} request · see above",
     "{count} requests · see above"
   ],
-  "{done}/{total} 已结束 · {stopped} 个已停止": "{done}/{total} ended · {stopped} stopped",
+  "{done}/{total} 已结束": "{done}/{total} ended",
   "{done}/{total} 已返回": "{done}/{total} returned",
   "{hours} 小时 {minutes} 分": "{hours}h {minutes}m",
   "{key} 应该是不超过 4000 字的文字": "{key} should be text of at most 4000 characters",
@@ -327,7 +329,7 @@
   "已处理 {time}": "Worked {time}",
   "已复制": "Copied",
   "已完成": "Completed",
-  "已完成的会话 · {count}": "Completed sessions · {count}",
+  "已结束的会话 · {count}": "Ended sessions · {count}",
   "已开启": "On",
   "已打开规则文件": "Opened the rules file",
   "已拒绝": "Denied",

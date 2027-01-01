@@ -6,6 +6,8 @@ const PNG_LOGOS = new Set(agents.pngLogos);
 /** An agent's logo file (assets/agents), or the generic one. */
 export const logoFile = provider => providers[provider] ? `${provider}.${PNG_LOGOS.has(provider) ? 'png' : 'svg'}` : 'more.svg';
 export const labels = { running: '运行中', waiting: '等你决定', delegated: '上级代批中', completed: '已返回', failed: '失败', cancelled: '已停止', interrupted: '已中断' };
+// An interrupted runner is gone even though it never published a result.
+export const isFinished = node => ['completed', 'failed', 'cancelled', 'interrupted'].includes(node.state);
 export function taskTitle(value, fallback = t('新任务')) {
   const text = String(value || '').split(/##? (?:My request|我的请求)[:：]?\s*/i).at(-1);
   const line = text.split('\n').map(x => x.replace(/^#+\s*|^[>\s]+/g, '').trim()).find(x => x && !/^(?:Files mentioned|Referenced chats|<)/i.test(x));
@@ -102,12 +104,12 @@ export function project(data) {
     session.members = session.external ? session.children.flatMap(flatten) : flatten(session);
     session.counts = count(session.members);
     session.updated = session.members.reduce((date, n) => n.latest.task.created_at > date ? n.latest.task.created_at : date, '');
-    session.done = session.native?.busy !== true && session.members.every(n => ['completed', 'failed', 'cancelled'].includes(n.state));
+    session.done = session.native?.busy !== true && session.members.every(isFinished);
   }
   const assistants = [...assistantIds].map(id => nodes.get(id)).filter(Boolean).sort((a, b) => (b.latest?.task.created_at || '').localeCompare(a.latest?.task.created_at || ''));
   return { nodes, assistant: nodes.get(assistantId), assistants, sessions: [...sessions.values()].sort((a, b) => b.updated.localeCompare(a.updated)) };
 }
 export function count(nodes) {
   return { running: nodes.filter(n => n.state === 'running').length, waiting: nodes.filter(n => n.state === 'waiting').length,
-    completed: nodes.filter(n => n.state === 'completed').length, total: nodes.length };
+    completed: nodes.filter(n => n.state === 'completed').length, interrupted: nodes.filter(n => n.state === 'interrupted').length, total: nodes.length };
 }
