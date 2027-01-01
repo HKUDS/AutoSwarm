@@ -13993,10 +13993,6 @@ class OPCStore:
                 != str(work_item.role_id or "").strip()
                 or str(persisted_work_item.seat_id or "").strip()
                 != str(work_item.seat_id or "").strip()
-                or str(
-                    persisted_work_item.role_runtime_session_id or ""
-                ).strip()
-                != str(work_item.role_runtime_session_id or "").strip()
             ):
                 raise ValueError(
                     "runtime Task materialization WorkItem identity changed before commit"
@@ -14005,6 +14001,49 @@ class OPCStore:
             persisted_work_item_metadata = dict(
                 persisted_work_item.metadata or {}
             )
+            persisted_runtime_session_id = str(
+                persisted_work_item.role_runtime_session_id or ""
+            ).strip()
+            supplied_runtime_session_id = str(
+                work_item.role_runtime_session_id or ""
+            ).strip()
+            persisted_work_item_is_claimed = bool(
+                str(
+                    persisted_work_item.claimed_by_role_runtime_session_id
+                    or ""
+                ).strip()
+                or str(persisted_work_item.claimed_by_seat_id or "").strip()
+                or str(
+                    persisted_work_item_metadata.get("claimed_task_id", "")
+                    or ""
+                ).strip()
+            )
+            if (
+                not persisted_work_item_is_claimed
+                and supplied_runtime_session_id
+                and supplied_runtime_session_id
+                != persisted_runtime_session_id
+            ):
+                # role_runtime_session_id is an engine-internal session
+                # binding that is re-created across turn boundaries and
+                # engine restarts, so a difference from the persisted
+                # snapshot is not identity drift. Rebind unclaimed
+                # WorkItems to the supplied session and persist the new
+                # binding for the materialized runtime Task.
+                persisted_work_item.role_runtime_session_id = (
+                    supplied_runtime_session_id
+                )
+                persisted_work_item.updated_at = datetime.now()
+                await self._db.execute(
+                    """UPDATE delegation_work_items
+                       SET role_runtime_session_id=?, updated_at=?
+                       WHERE work_item_id=?""",
+                    (
+                        supplied_runtime_session_id,
+                        persisted_work_item.updated_at.isoformat(),
+                        wid,
+                    ),
+                )
             supplied_execution_metadata = copy_work_item_execution_metadata(
                 work_item
             )
