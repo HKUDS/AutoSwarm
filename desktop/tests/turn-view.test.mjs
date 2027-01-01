@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { workSummary, stepList, liveSteps, durationText, latestActivity } from '../renderer/turn-view.mjs';
+import { workSummary, stepList, liveSteps, durationText, latestActivity, usageStats } from '../renderer/turn-view.mjs';
 import { processView } from '../renderer/stream-ui.mjs';
 import { setLanguage } from '../renderer/i18n.mjs';
 setLanguage('zh');  // These assertions read Desk's Chinese source text.
@@ -66,3 +66,18 @@ test('a running turn shows its words and folds everything between them into one 
   assert.ok(html.indexOf('再改代码') < html.lastIndexOf('apply patch'), 'A lone tool after the last sentence is its own row');
 });
 
+test('usage distinguishes a missing turn from a recorded zero and scopes cache hits to recorded turns', () => {
+  const usage = { input: 100, cached: 25, output: 10 }, zero = { input: 0, cached: 0, output: 0 };
+  assert.deepEqual(usageStats([undefined, undefined]), []);
+  assert.deepEqual(usageStats([zero]), ['输入 0 tok · 输出 0 tok']);
+  assert.deepEqual(usageStats([usage, zero]), ['输入 100 tok · 输出 10 tok', '缓存命中 25%']);
+  assert.deepEqual(usageStats([usage, undefined]), ['用量仅含 1/2 轮 · 输入 100 tok · 输出 10 tok · 缓存命中 25%']);
+  assert.deepEqual(usageStats([undefined, zero]), ['用量仅含 1/2 轮 · 输入 0 tok · 输出 0 tok']);
+});
+
+test('partial usage totals and cache hits use the recorded turns in English', t => {
+  setLanguage('en');
+  t.after(() => setLanguage('zh'));
+  const usage = [{ input: 100, cached: 25, output: 10 }, undefined, { input: 900, cached: 775, output: 20 }];
+  assert.deepEqual(usageStats(usage), ['Usage for 2 of 3 turns · In 1.0K tok · Out 30 tok · Cache hit 80%']);
+});

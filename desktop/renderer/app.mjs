@@ -6,7 +6,7 @@ import { combine, activity, turns } from './streams.mjs';
 import { processView } from './stream-ui.mjs';
 import { workerPreview, workerStatus, elapsed } from './worker-view.mjs';
 import { icon } from './icons.mjs';
-import { workSummary, liveSteps, latestActivity, durationText } from './turn-view.mjs';
+import { workSummary, liveSteps, latestActivity, durationText, usageStats } from './turn-view.mjs';
 import { questionForm, encodeAnswer, describeRequest } from './interactions.mjs';
 import { t, t as tr, setLanguage, language, locale, LANGUAGES } from './i18n.mjs';
 import { createPreview, looksLikePath } from './preview.mjs';  // tr where a local t (a turn) hides it
@@ -177,22 +177,21 @@ function traceView(nodes) {
     return `<section class="trace-call" id="trace-${escape(call.id)}"><div class="trace-head">${logo(call.task.provider)}<strong>${escape(providers[call.task.provider] || call.task.provider)}</strong><span class="role-tag">${t(role)}</span>${role === '子任务' ? `<span class="trace-name">${escape(node.name)}</span>` : ''}<span class="trace-meta">${escape(stamp(call.task.created_at))}${call.result ? ` · ${t('用时 {time}', { time: escape(elapsed(call)) })}` : ''} · ${t(state)}</span></div>${call.task.message_only ? '' : `<p class="trace-prompt" title="${escape(call.task.prompt)}">${escape(firstLine(call.task.prompt))}</p>`}${process || `<p class="trace-empty">${t('这一轮没有过程记录')}</p>`}${requests ? `<ul class="trace-decisions">${requests}</ul>` : ''}</section>`;
   }).join('')}</div>`;
 }
-const tokens = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n);
 /** Under the composer, like DeepSeek: turns and steps, time, and tokens when the agent records them. */
 function statsLine(node) {
   const calls = node?.calls || [];
   if (!calls.length) return '';
-  const steps = new Set(), usage = { input: 0, cached: 0, output: 0 };
-  let counted = false, ms = 0;
+  const steps = new Set(), usages = [];
+  let ms = 0;
   for (const call of calls) {
     const stream = streamCache.get(call.id) || call.stream;
     for (const e of stream?.events || []) if (e.kind === 'tool') steps.add(`${call.id}:${e.id || e.seq}`);
-    if (stream?.usage) { counted = true; for (const key of Object.keys(usage)) usage[key] += stream.usage[key] || 0; }
+    usages.push(stream?.usage);
     const start = Date.parse(call.handle?.started_at || call.task.created_at), end = call.result ? Date.parse(call.result.finished_at || '') : nowMs();
     if (start && end && end > start) ms += end - start;
   }
   const parts = [`${t('{count} 轮', { count: calls.length })} · ${t('{count} 步', { count: steps.size })}`, ms ? t('用时 {time}', { time: durationText(ms) }) : '',
-    counted ? t('输入 {input} tok · 输出 {output} tok', { input: tokens(usage.input), output: tokens(usage.output) }) : '', counted && usage.input ? t('缓存命中 {percent}%', { percent: Math.round(usage.cached * 100 / usage.input) }) : ''].filter(Boolean);
+    ...usageStats(usages)].filter(Boolean);
   return `<div class="composer-stats" aria-label="${t('统计')}">${parts.map(part => `<span>${escape(part)}</span>`).join('<i aria-hidden="true">|</i>')}</div>`;
 }
 const catalogs = new Map(), workspaceOpen = new Map();
