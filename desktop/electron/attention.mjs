@@ -35,6 +35,7 @@ export function summarize(data) {
     origin: session.external ? 'external' : session.owner && session.owner === assistantId ? 'assistant' : session.owner && session.owner === controllerId ? 'desk' : 'cli',
     workspace: (session.external ? session.binding?.workspace : session.latest?.task.workspace) || '',
     done: session.done, failed: session.members.some(node => node.state === 'failed'),
+    interrupted: session.counts.interrupted > 0,
     stopped: !session.external && session.latest?.result?.outcome === 'cancelled',
     running: session.members.filter(node => node.latest?.state === 'running').length,
     waiting: waiting.filter(item => item.session === session.id).length, total: session.members.length
@@ -69,7 +70,10 @@ export function occurrences(before, after) {
     // A session absent from the previous summary is new since the baseline; a
     // short one may start and finish between two frames and still counts.
     const old = prior.get(session.id);
-    if (old?.done || !session.done || session.stopped) continue;
+    // An interrupted snapshot has not fired a completion. A late result or a
+    // quick resume may arrive without a running frame in between.
+    if (!session.done || session.stopped || session.interrupted) continue;
+    if (old?.done && !old.interrupted) continue;
     ended.add(session.id);
     out.push({ on: session.failed ? 'failed' : 'done', scope: 'session', key: 'session:' + session.id, session, provider: session.provider, target: { session: session.id } });
   }

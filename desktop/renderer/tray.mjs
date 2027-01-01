@@ -59,7 +59,8 @@ function sessions(items) {
   const ordered = [...view.sessions].sort((a, b) => waitingIn(b) - waitingIn(a) || Number(a.done) - Number(b.done) || b.updated.localeCompare(a.updated));
   const row = s => {
     const runningCount = s.members.filter(n => n.latest?.state === 'running').length, w = waitingIn(s);
-    const state = w ? `<span class="amber">${t('{count} 等你', { count: w })}</span>` : runningCount ? `<span class="blue">${t('{count} 运行', { count: runningCount })}</span>` : s.done ? `<span class="tray-done">${icon('check')}${t('已完成')}</span>` : '';
+    const ended = s.counts.interrupted ? t('已中断') : `${icon('check')}${t('已完成')}`;
+    const state = w ? `<span class="amber">${t('{count} 等你', { count: w })}</span>` : runningCount ? `<span class="blue">${t('{count} 运行', { count: runningCount })}</span>` : s.done ? `<span class="tray-done">${ended}</span>` : '';
     return `<button class="tray-row tray-session" data-open='${esc(JSON.stringify({ session: s.id }))}'>${logo(s.provider)}<span class="tray-row-copy"><strong>${esc(s.name)}</strong></span><span class="tray-state">${state}</span></button>`;
   };
   return `<section class="tray-section"><h2 class="tray-label">${t('会话')}</h2>${ordered.slice(0, 5).map(row).join('')}${ordered.length > 5 ? `<button class="tray-more" data-open='{}'>${t('全部 {count} 个会话 ↗', { count: ordered.length })}</button>` : ''}</section>`;
