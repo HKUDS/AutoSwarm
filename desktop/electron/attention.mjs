@@ -70,8 +70,10 @@ export function occurrences(before, after) {
     // A session absent from the previous summary is new since the baseline; a
     // short one may start and finish between two frames and still counts.
     const old = prior.get(session.id);
-    // An interrupted session leaves the active list without firing completion rules.
-    if (old?.done || !session.done || session.stopped || session.interrupted) continue;
+    // An interrupted snapshot has not fired a completion. A late result or a
+    // quick resume may arrive without a running frame in between.
+    if (!session.done || session.stopped || session.interrupted) continue;
+    if (old?.done && !old.interrupted) continue;
     ended.add(session.id);
     out.push({ on: session.failed ? 'failed' : 'done', scope: 'session', key: 'session:' + session.id, session, provider: session.provider, target: { session: session.id } });
   }

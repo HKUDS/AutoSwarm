@@ -70,6 +70,21 @@ test('an interruption ends a session without firing completion notifications or 
   assert.deepEqual(occurrences(before, failedWorker).map(e => [e.on, e.target.worker]), [['failed', id('w')]]);
 });
 
+test('a result arriving after an interrupted snapshot triggers one session event', () => {
+  const ended = outcome => summarize(snapshot([
+    call('m', { outcome: 'completed' }),
+    call('w', { owner: id('m'), state: 'interrupted', outcome })
+  ]));
+  const interrupted = ended();
+  assert.deepEqual(occurrences(interrupted, interrupted), []);
+  for (const outcome of ['completed', 'failed']) {
+    const received = ended(outcome);
+    assert.deepEqual(occurrences(interrupted, received).map(e => [e.scope, e.on]),
+      [['session', outcome === 'failed' ? 'failed' : 'done']]);
+    assert.deepEqual(occurrences(received, received), []);
+  }
+});
+
 test('a session that starts and finishes between two frames still notifies', () => {
   const before = summarize(snapshot([call('a', { outcome: 'completed' })]));
   const after = summarize(snapshot([call('a', { outcome: 'completed' }), call('b', { outcome: 'completed' }), call('c', { outcome: 'failed' })]));

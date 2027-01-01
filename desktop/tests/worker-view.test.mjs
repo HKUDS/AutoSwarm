@@ -51,6 +51,8 @@ test('an interrupted worker with no events is not waiting for more progress', ()
   const worker = node({ state: 'interrupted', latest: { state: 'interrupted', result: null } });
   assert.equal(workerStatus(worker).label, '已中断');
   assert.match(workerPreview(worker, { events: [] }), /未收到最终结果/);
+  assert.match(workerPreview(worker, { lazy: true, available: false }), /未收到最终结果/);
+  assert.match(workerPreview(worker, { lazy: true, available: true }), /正在读取过程记录/);
 });
 
 test('human approvals and questions have distinct labels without inventing review state', () => {
