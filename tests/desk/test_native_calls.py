@@ -217,6 +217,64 @@ class NativeCallTests(unittest.TestCase):
         self.assertEqual([(e["kind"], e.get("title") or e.get("text") or e.get("output")) for e in old],
                          [("thought", "**先列目录**"), ("tool", "powershell.exe -Command dir"), ("tool", "a.txt"), ("message", "完成。"), ("turn", None)])
 
+    # ---- Token usage --------------------------------------------------------------
+    def claude_count(self, stamp, mid, usage):
+        message = {"id": mid, "usage": usage, "content": [{"type": "text", "text": "ok"}]}
+        return json.dumps({"timestamp": stamp, "type": "assistant", "message": message}) + "\n"
+
+    def codex_count(self, stamp, info):
+        return json.dumps({"timestamp": stamp, "type": "event_msg", "payload": {"type": "token_count", "info": info}}) + "\n"
+
+    def test_usage_at_resume_belongs_only_to_the_new_call(self):
+        resumed = "2026-11-02T08:00:06Z"
+        self.codex_history()
+        with self.codex_rollout().open("a", encoding="utf-8") as stream:
+            stream.write(self.codex_count(resumed, {"last_token_usage": {"output_tokens": 7}}))
+        previous = self.claude_count("2026-11-02T08:00:05Z", "msg_1", {"output_tokens": 30})
+        self.claude().write_text(previous + self.claude_count(resumed, "msg_2", {"output_tokens": 7}), encoding="utf-8")
+        for provider, session, finished, suffix in (("claude-code", "s-claude", True, ".jsonl"),
+                                                    ("codex", "t-codex", False, ".jsonl"),
+                                                    ("codex", "t-codex", True, ".sqlite")):
+            with self.subTest(provider=provider, source=suffix):
+                calls = {"call_1": call("call_1", provider, session, T0),
+                         "call_2": call("call_2", provider, session, resumed, result=finished)}
+                first = native_calls.page("call_1", calls)
+                second = native_calls.page("call_2", calls)
+                self.assertEqual(Path(second["location"]).suffix, suffix)
+                self.assertEqual(first["usage"]["output"], 30)
+                self.assertEqual(second["usage"], {"input": 0, "cached": 0, "output": 7})
+
+    def test_codex_missing_usage_is_distinct_from_zero(self):
+        for i, info in enumerate((None, {"total_token_usage": {"input_tokens": 5}}, {"last_token_usage": {}},
+                                  {"last_token_usage": {"input_tokens": None, "output_tokens": False}})):
+            with self.subTest(info=info):
+                thread = f"t-missing-{i}"
+                self.codex_rollout(thread).write_text(self.codex_count(T0, info), encoding="utf-8")
+                calls = {"call_1": call("call_1", "codex", thread, T0)}
+                page = native_calls.page("call_1", calls)
+                self.assertTrue(page["available"])
+                self.assertNotIn("usage", page)
+        calls = {"call_1": call("call_1", "codex", "t-codex", T0)}
+        # Keep the original timestamp tolerance for the first call.
+        early = "2026-11-02T07:59:59Z"
+        self.codex_rollout().write_text(self.codex_count(early, {"last_token_usage": {"input_tokens": 0}}), encoding="utf-8")
+        self.assertEqual(native_calls.page("call_1", calls)["usage"], {"input": 0, "cached": 0, "output": 0})
+
+    def test_claude_empty_usage_is_distinct_from_zero_and_allows_a_later_count(self):
+        calls = {"call_1": call("call_1", "claude-code", "s-claude", T0)}
+        empty = self.claude_count(T0, "msg_1", {})
+        with self.subTest(usage="empty"):
+            self.claude().write_text(empty, encoding="utf-8")
+            page = native_calls.page("call_1", calls)
+            self.assertTrue(page["available"])
+            self.assertNotIn("usage", page)
+        for count in (0, 19):
+            with self.subTest(output=count):
+                session = f"s-count-{count}"
+                self.claude(session).write_text(empty + self.claude_count(T0, "msg_1", {"output_tokens": count}), encoding="utf-8")
+                calls = {"call_1": call("call_1", "claude-code", session, T0)}
+                self.assertEqual(native_calls.page("call_1", calls)["usage"], {"input": 0, "cached": 0, "output": count})
+
     # ---- Cursor --------------------------------------------------------------------
     def cursor(self, session="c-cursor", place="acp-sessions"):
         folder = self.root / "cursor" / place / session

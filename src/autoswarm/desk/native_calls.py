@@ -32,6 +32,7 @@ carry no timestamps, by order (the n-th prompt belongs to the n-th call).
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import sqlite3
@@ -215,29 +216,37 @@ def cursor_store(session):
 
 # ---- Claude Code ------------------------------------------------------------
 
-def _add(total, input_tokens=0, cached=0, output=0):
-    """Token use as Desk shows it: all input (cache included), cache hits, output."""
-    for key, value in (("input", input_tokens), ("cached", cached), ("output", output)):
-        if isinstance(value, (int, float)):
-            total[key] = total.get(key, 0) + int(value)
-    return total
+def _add(total, input_tokens, cached, output, *, extra_input=()):
+    """Count only records with a numeric counter, including an explicit zero.
+    Some providers report cache reads and writes separately from input.
+    """
+    def numeric(value):
+        return type(value) is int or (type(value) is float and math.isfinite(value))
+
+    if not any(numeric(n) for n in (input_tokens, cached, output, *extra_input)):
+        return False
+    inputs = sum(n for n in (input_tokens, *extra_input) if numeric(n))
+    for key, value in (("input", inputs), ("cached", cached), ("output", output)):
+        total[key] = total.get(key, 0) + (int(value) if numeric(value) else 0)
+    return True
 
 
-def _claude(call, start, end):
+def _claude(call, start, end, usage_start):
     path = claude_transcript(session_of(call), call["task"].get("workspace", ""))
     events, usage, counted = [], {}, set()
     for row in _jsonl(path):
         if row.get("type") not in ("assistant", "user") or row.get("isSidechain") or row.get("isMeta") or row.get("isCompactSummary"):
             continue
         at = _epoch(row.get("timestamp"))
-        if at is None or at < start - 2 or (end is not None and at >= end):
+        if at is None or at < start or (end is not None and at >= end):
             continue
         message = row.get("message") or {}
-        if row["type"] == "assistant" and isinstance(message.get("usage"), dict) and message.get("id") not in counted:
-            counted.add(message.get("id"))  # One API message is split over several lines.
-            u = message["usage"]
-            _add(usage, (u.get("input_tokens") or 0) + (u.get("cache_creation_input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0),
-                 u.get("cache_read_input_tokens") or 0, u.get("output_tokens") or 0)
+        u = message.get("usage")
+        if at >= usage_start and row["type"] == "assistant" and isinstance(u, dict) and message.get("id") not in counted:
+            cached = u.get("cache_read_input_tokens")
+            if _add(usage, u.get("input_tokens"), cached, u.get("output_tokens"),
+                    extra_input=(cached, u.get("cache_creation_input_tokens"))):
+                counted.add(message.get("id"))  # A split message may first appear without counters.
         content = message.get("content")
         # The prompt itself is the call's task; only tool results are kept from user lines.
         if row["type"] == "user" and not (isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content)):
@@ -258,14 +267,14 @@ def _claude(call, start, end):
 TURN_STATUS = {"completed": "completed", "failed": "failed", "interrupted": "cancelled", "cancelled": "cancelled"}
 
 
-def _codex_history(session, start, end):
+def _codex_history(session, start, end, usage_start):
     for root in _codex_roots():
         history = _latest(root, "thread_history")
         if not history:
             continue
         with closing(_database(history)) as db:
             turns = [dict(r) for r in db.execute("SELECT turn_id, status, started_at FROM thread_turns WHERE thread_id=? ORDER BY rollout_ordinal", (session,))]
-            chosen = [t for t in turns if t["started_at"] is not None and t["started_at"] >= start - 5 and (end is None or t["started_at"] < end)]
+            chosen = [t for t in turns if t["started_at"] is not None and t["started_at"] >= start and (end is None or t["started_at"] < end)]
             if not chosen:
                 continue
             events = []
@@ -277,7 +286,7 @@ def _codex_history(session, start, end):
                 if turn["status"] in TURN_STATUS:
                     events.append({"kind": "turn", "status": TURN_STATUS[turn["status"]]})
             rollout = codex_rollout(session)  # The projection keeps no token counts.
-            return events, [history], _codex_usage(_jsonl(rollout), start, end) if rollout else {}
+            return events, [history], _codex_usage(_jsonl(rollout), usage_start, end) if rollout else {}
     return None
 
 
@@ -286,9 +295,10 @@ def _codex_usage(rows, start, end):
     for row in rows:
         payload = row.get("payload") or {}
         at = _epoch(row.get("timestamp"))
-        if payload.get("type") == "token_count" and at is not None and at >= start - 5 and (end is None or at < end):
-            last = (payload.get("info") or {}).get("last_token_usage") or {}
-            _add(usage, last.get("input_tokens") or 0, last.get("cached_input_tokens") or 0, last.get("output_tokens") or 0)
+        if payload.get("type") == "token_count" and at is not None and at >= start and (end is None or at < end):
+            last = (payload.get("info") or {}).get("last_token_usage")
+            if isinstance(last, dict):
+                _add(usage, last.get("input_tokens"), last.get("cached_input_tokens"), last.get("output_tokens"))
     return usage
 
 
@@ -363,8 +373,8 @@ def _response_item(payload):
     return None
 
 
-def _codex_rollout(path, start, end):
-    rows = [r for r in _jsonl(path) if (at := _epoch(r.get("timestamp"))) is not None and at >= start - 5 and (end is None or at < end)]
+def _codex_rollout(path, start, end, usage_start):
+    rows = [r for r in _jsonl(path) if (at := _epoch(r.get("timestamp"))) is not None and at >= start and (end is None or at < end)]
     structured = any((r.get("payload") or {}).get("type") == "item_completed" for r in rows)
     events = []
     for row in rows:
@@ -378,19 +388,19 @@ def _codex_rollout(path, start, end):
             events.append(event)
         elif row.get("type") == "event_msg" and kind in ("task_complete", "turn_aborted"):
             events.append({"kind": "turn", "status": "completed" if kind == "task_complete" else "cancelled"})
-    return events, [path], _codex_usage(rows, start, end)
+    return events, [path], _codex_usage(rows, usage_start, end)
 
 
-def _codex(call, start, end, running):
+def _codex(call, start, end, usage_start, running):
     session = session_of(call)
     if not running:
-        found = _codex_history(session, start, end)
+        found = _codex_history(session, start, end, usage_start)
         if found:
             return found
     rollout = codex_rollout(session)
     if rollout:
-        return _codex_rollout(rollout, start, end)
-    found = _codex_history(session, start, end)
+        return _codex_rollout(rollout, start, end, usage_start)
+    found = _codex_history(session, start, end, usage_start)
     if found:
         return found
     raise Missing
@@ -541,10 +551,14 @@ def page(call_id, calls):
     end = _epoch(siblings[index + 1]["task"].get("created_at")) if index + 1 < len(siblings) else None
     result = call.get("result")
     try:
+        # Keep the native timestamp tolerance for displaying events. Only the first
+        # call can count earlier usage, as each resume closes the previous window.
         if provider == "claude-code":
-            events, sources, usage = _claude(call, start, end)
+            begin = start - 2
+            events, sources, usage = _claude(call, begin, end, usage_start=start if index else begin)
         elif provider == "codex":
-            events, sources, usage = _codex(call, start, end, result is None)
+            begin = start - 5
+            events, sources, usage = _codex(call, begin, end, usage_start=start if index else begin, running=result is None)
         elif provider == "cursor":
             events, sources, usage = _cursor(call, index, index + 1 == len(siblings), result is not None)
         else:

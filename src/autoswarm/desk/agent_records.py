@@ -122,8 +122,8 @@ def _codebuddy(call, files, window):
         kind, data = row.get("type"), row.get("providerData") or {}
         spent = (row.get("message") or {}).get("usage")
         if isinstance(spent, dict) and data.get("messageId") not in counted:
-            counted.add(data.get("messageId"))  # One model response is spread over several rows.
-            _add(usage, spent.get("input_tokens") or 0, spent.get("cache_read_input_tokens") or 0, spent.get("output_tokens") or 0)
+            if _add(usage, spent.get("input_tokens"), spent.get("cache_read_input_tokens"), spent.get("output_tokens")):
+                counted.add(data.get("messageId"))  # One model response is spread over several rows.
         if kind == "message" and row.get("role") == "assistant":
             text = "".join(p.get("text", "") for p in row.get("content") or [] if isinstance(p, dict))
             if text.strip():
@@ -169,7 +169,7 @@ def _copilot(call, files, window):
             events.append(_result(data.get("toolCallId"), output, data.get("success") is False))
         elif kind == "session.usage_record":
             spent = data.get("usage") or {}
-            _add(usage, spent.get("inputTokens") or 0, spent.get("cacheReadTokens") or 0, spent.get("outputTokens") or 0)
+            _add(usage, spent.get("inputTokens"), spent.get("cacheReadTokens"), spent.get("outputTokens"))
     return events, usage
 
 
@@ -214,8 +214,9 @@ def _kimi(call, files, window):
                                   bool(result.get("isError") or result.get("error"))))
         elif kind == "step.end":
             spent = event.get("usage") or {}
-            cached = spent.get("inputCacheRead") or 0
-            _add(usage, (spent.get("inputOther") or 0) + cached + (spent.get("inputCacheCreation") or 0), cached, spent.get("output") or 0)
+            cached = spent.get("inputCacheRead")
+            _add(usage, spent.get("inputOther"), cached, spent.get("output"),
+                 extra_input=(cached, spent.get("inputCacheCreation")))
     return events, usage
 
 
@@ -244,8 +245,7 @@ def _grok(call, files, window):
                     events.append(item)
         elif update.get("sessionUpdate") == "turn_completed":
             spent = update.get("usage") or {}
-            if spent:
-                _add(usage, spent.get("inputTokens") or 0, spent.get("cachedReadTokens") or 0, spent.get("outputTokens") or 0)
+            _add(usage, spent.get("inputTokens"), spent.get("cachedReadTokens"), spent.get("outputTokens"))
             events.append({"kind": "turn", "status": GROK_TURN.get(update.get("stop_reason"), "failed")})
     return events, usage
 
@@ -294,7 +294,8 @@ def _opencode(call, files, window):
                     events.append(_result(part.get("id"), state.get("content") or state.get("output") or state.get("error"), status == "failed"))
         tokens = data.get("tokens") or {}
         cache = tokens.get("cache") or {}
-        _add(usage, (tokens.get("input") or 0) + (cache.get("read") or 0) + (cache.get("write") or 0), cache.get("read") or 0, tokens.get("output") or 0)
+        _add(usage, tokens.get("input"), cache.get("read"), tokens.get("output"),
+             extra_input=(cache.get("read"), cache.get("write")))
     return events, usage
 
 
@@ -407,9 +408,9 @@ def _dsh(call, files, window):
                 elif part.get("type") == "text" and str(part.get("text") or "").strip():
                     events.append({"kind": "message", "id": f"{row.get('seq')}:{number}", "text": part["text"]})
             spent = data.get("usage") or {}
-            if spent:  # Its inputTokens leave out cache reads and writes.
-                cached = spent.get("cacheReadTokens") or 0
-                _add(usage, (spent.get("inputTokens") or 0) + cached + (spent.get("cacheWriteTokens") or 0), cached, spent.get("outputTokens") or 0)
+            cached = spent.get("cacheReadTokens")
+            _add(usage, spent.get("inputTokens"), cached, spent.get("outputTokens"),
+                 extra_input=(cached, spent.get("cacheWriteTokens")))
         elif kind == "tool/call":
             events.append(_call(data.get("callId"), data.get("name"), data.get("arguments")))
         elif kind == "tool/result":
@@ -514,7 +515,7 @@ def _muse(call, files, window):
                     events.append(_result(result.get("tool_call_id"), text, bool(result.get("is_error")) or str(text).startswith("tool failed")))
             elif kind == "model_completed":
                 spent = event.get("usage") or {}
-                _add(usage, spent.get("input_tokens") or 0, spent.get("cache_read_tokens") or 0, spent.get("output_tokens") or 0)
+                _add(usage, spent.get("input_tokens"), spent.get("cache_read_tokens"), spent.get("output_tokens"))
             elif kind == "terminal":
                 events.append({"kind": "turn", "status": MUSE_TURN.get(event.get("terminal"), "failed")})
     return events, usage
@@ -556,7 +557,7 @@ def _jiuwen(call, files, window):
         elif kind == "chat.usage_summary":
             spent = row.get("usage") or {}
             # Its input_tokens include the cached part (cache_tokens).
-            _add(usage, spent.get("input_tokens") or 0, spent.get("cache_tokens") or 0, spent.get("output_tokens") or 0)
+            _add(usage, spent.get("input_tokens"), spent.get("cache_tokens"), spent.get("output_tokens"))
     return events, usage
 
 
