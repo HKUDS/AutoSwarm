@@ -145,3 +145,23 @@ export function latestActivity(items) {
   const latest = [...items].reverse().find(item => (item.kind === 'tool' && item.title) || ((item.kind === 'message' || item.kind === 'thought') && item.text));
   return firstLine(latest?.kind === 'tool' ? latest.title : latest?.text || '').slice(0, 160);
 }
+
+const tokens = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n);
+
+/** Token and cache stats under the composer, with one usage entry per turn. */
+export function usageStats(usages) {
+  let recorded = 0, input = 0, cached = 0, output = 0;
+  for (const usage of usages) {
+    if (!usage) continue;
+    recorded++;
+    input += usage.input || 0;
+    cached += usage.cached || 0;
+    output += usage.output || 0;
+  }
+  if (!recorded) return [];
+  const parts = [t('输入 {input} tok · 输出 {output} tok', { input: tokens(input), output: tokens(output) })];
+  if (input) parts.push(t('缓存命中 {percent}%', { percent: Math.round(cached * 100 / input) }));
+  if (recorded === usages.length) return parts;
+  const coverage = t('用量仅含 {recorded}/{total} 轮', { recorded, total: usages.length });
+  return [[coverage, ...parts].join(' · ')];
+}

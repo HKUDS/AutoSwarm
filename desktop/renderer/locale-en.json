@@ -535,6 +535,7 @@
   "用时 {time}": "Took {time}",
   "用本会话「AutoSwarm communication」里的 CLI argv 运行 setup --host {host}，找出并解决失败原因，再运行 skills --host {host} --verify，直到 state 是 ready。": "Use the CLI argv in this session's \"AutoSwarm communication\" to run setup --host {host}, find and fix the cause of the failure, then run skills --host {host} --verify until state is ready.",
   "用量": "Usage",
+  "用量仅含 {recorded}/{total} 轮": "Usage for {recorded} of {total} turns",
   "用默认应用打开": "Open with default app",
   "由{who}在 {time} 派发": "Assigned by {who} at {time}",
   "由{who}派发": "Assigned by {who}",
