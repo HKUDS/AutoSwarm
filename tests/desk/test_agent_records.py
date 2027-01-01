@@ -90,6 +90,27 @@ class AgentRecordTests(unittest.TestCase):
         jsonl(self.root / "codebuddy/projects/c-work/" / f"{session}.jsonl", rows)
         self.check("codebuddy", session)
 
+    def test_codebuddy_counts_the_first_numeric_record_for_a_split_message(self):
+        session = "split-response"
+        def row(at, usage):
+            return {"type": "message", "role": "assistant", "timestamp": iso(at),
+                    "providerData": {"messageId": "m1"}, "message": {"usage": usage}}
+
+        jsonl(self.root / "codebuddy/projects/c-work/" / f"{session}.jsonl",
+              [row(T0 + 1, {}), row(T0 + 2, {"input_tokens": 21}), row(T0 + 3, {"input_tokens": 21})])
+        page = native_calls.page("call_a", calls("codebuddy", session, self.root))
+        self.assertEqual(page["usage"], {"input": 21, "cached": 0, "output": 0})
+
+    def test_copilot_distinguishes_missing_counters_from_explicit_zero(self):
+        session = "usage-records"
+        jsonl(self.root / "copilot/session-state" / session / "events.jsonl", [
+            {"type": "session.usage_record", "timestamp": iso(T0 + 1), "data": {}},
+            {"type": "session.usage_record", "timestamp": iso(T0 + 12), "data": {"usage": {"outputTokens": 0}}},
+        ])
+        both = calls("copilot", session, self.root)
+        self.assertNotIn("usage", native_calls.page("call_a", both))
+        self.assertEqual(native_calls.page("call_b", both)["usage"], {"input": 0, "cached": 0, "output": 0})
+
     def test_copilot(self):
         session = "5b2752cd"
         rows = []
