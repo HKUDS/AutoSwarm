@@ -54,6 +54,8 @@ def installed(binary: str) -> list[str] | None:
         folders = [local / "hermes/bin", home / ".grok/bin", local / "Programs/muse", home / ".local/bin", roaming / "npm"]
         if binary == "agy":
             folders.insert(0, local / "agy/bin")
+        elif binary == "codex":
+            folders.append(local / "Programs/OpenAI/Codex/bin")
         names = [binary + suffix for suffix in (".exe", ".cmd", ".bat")]
     else:
         folders = [home / ".local/bin", home / ".grok/bin", home / ".hermes/bin", home / ".npm-global/bin"]

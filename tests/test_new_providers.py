@@ -56,6 +56,11 @@ class ProviderLaunchTests(unittest.TestCase):
                 self.assertEqual(command_for('grok', {}), [str(grok)])
                 self.assertEqual(command_for('hermes', {}), [str(hermes)])
                 self.assertEqual(command_for('antigravity', {}), [str(agy)])
+                if os.name == 'nt':
+                    codex = local / 'Programs/OpenAI/Codex/bin/codex.exe'
+                    codex.parent.mkdir(parents=True)
+                    codex.write_text('')
+                    self.assertEqual(command_for('codex', {}), [str(codex)])
                 with self.assertRaises(SwarmError) as raised:
                     command_for('kimi', {})
                 self.assertEqual(raised.exception.code, 'provider_unavailable')
