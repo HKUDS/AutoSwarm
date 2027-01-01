@@ -53,13 +53,14 @@ https://github.com/user-attachments/assets/89a077a9-168e-441f-8aac-48de321aa968
 
 ## 📰 最新动态
 
+- **2027-01-01** 🖥️ **[Desk 0.1.4](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.4)** — 同批次的同名附件不再相互覆盖，任务列表会跳过损坏的记录，遇到超大事件也能继续查看更早的执行过程。
 - **2026-12-30** 🛠️ **[修复 Desk 事件翻页](https://github.com/HKUDS/AutoSwarm/pull/103)** — 源码版修复了翻页时遗漏完整事件的问题。任务运行中遇到超大事件，也能点击提示旁的按钮查看更早的执行过程。
 - **2026-12-29** 🛠️ **[修复任务历史读取](https://github.com/HKUDS/AutoSwarm/pull/102)** — 源码版在列出任务、查询审批时会跳过损坏的任务记录，直接读取该记录时仍会提示错误。
-- **2026-12-28** 📎 **[修复附件重名覆盖](https://github.com/HKUDS/AutoSwarm/pull/101)** — 源码版会保留同一批次中的所有重名附件，复制失败时只清理本批次的文件。
 
 <details>
 <summary>更早的动态</summary>
 
+- **2026-12-28** 📎 **[修复附件重名覆盖](https://github.com/HKUDS/AutoSwarm/pull/101)** — 源码版会保留同一批次中的所有重名附件，复制失败时只清理本批次的文件。
 - **2026-12-24** 🖥️ **[Desk 0.1.3](https://github.com/HKUDS/AutoSwarm/releases/tag/desk-v0.1.3)** — Windows 和 macOS 版现已支持 Antigravity，可发现 14 个 Agent 的本地项目，并修复了 Codex 退出卡顿问题。
 - **2026-12-23** 📂 **[跨 Agent 发现项目](https://github.com/HKUDS/AutoSwarm/pull/95)** — Desk 可发现包括 Antigravity 在内的 14 个 Agent 保存的本地项目。默认展示 6 个，每次可再展开 12 个，也可搜索全部项目并新建会话。
 - **2026-12-21** 🛠️ **[修复 Codex 退出卡顿](https://github.com/HKUDS/AutoSwarm/pull/96)** — 如果 Codex 返回最终结果后 5 秒仍未退出，AutoSwarm 会结束该进程并保留结果。Codex 自行异常退出仍按失败处理。
